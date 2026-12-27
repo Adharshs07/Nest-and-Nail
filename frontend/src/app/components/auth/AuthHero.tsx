@@ -27,16 +27,16 @@ export function AuthHero({
   showPillars = true,
 }: AuthHeroProps) {
   return (
-    <>
-      {/* Desktop Left Section (~52% width) */}
-      <aside className="hidden lg:flex lg:w-[52%] relative overflow-hidden bg-[#0F291E] flex-col justify-between p-10 xl:p-14 min-h-[100dvh] lg:sticky lg:top-0 lg:h-[100dvh]">
-        {/* Editorial Photography */}
+    <aside className="w-full h-44 sm:h-52 shrink-0 lg:w-[52%] lg:h-[100dvh] lg:sticky lg:top-0">
+      {/* Inner relative wrapper so <Image fill /> never sits directly inside a sticky element */}
+      <div className="relative w-full h-full overflow-hidden bg-[#0F291E] flex flex-col justify-between p-5 sm:p-6 lg:p-10 xl:p-14">
+        {/* Single responsive Editorial Photography */}
         <Image
           src={imageSrc}
           alt={imageAlt}
           fill
           priority
-          sizes="52vw"
+          sizes="(min-width: 1024px) 52vw, 100vw"
           className="object-cover object-center"
         />
 
@@ -46,7 +46,7 @@ export function AuthHero({
           className="absolute inset-0"
           style={{
             background:
-              "linear-gradient(180deg, rgba(15, 41, 30, 0.56) 0%, rgba(15, 41, 30, 0.16) 40%, rgba(15, 41, 30, 0.72) 78%, rgba(15, 41, 30, 0.90) 100%)",
+              "linear-gradient(180deg, rgba(15, 41, 30, 0.58) 0%, rgba(15, 41, 30, 0.22) 44%, rgba(15, 41, 30, 0.74) 80%, rgba(15, 41, 30, 0.90) 100%)",
           }}
         />
 
@@ -63,25 +63,26 @@ export function AuthHero({
             className="inline-flex items-center rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 transition-opacity hover:opacity-90"
             aria-label="Nest & Nail Home"
           >
-            <BrandLogo variant="light" size="md" framed />
+            <BrandLogo variant="light" size="md" framed className="hidden lg:inline-flex" />
+            <BrandLogo variant="light" size="sm" framed className="lg:hidden" />
           </Link>
         </div>
 
         {/* Bottom Left Headline & Supporting Copy */}
         <div className="relative z-10 max-w-xl">
-          {/* Thin champagne editorial hairline */}
-          <div className="w-10 h-px bg-[#B89B72]/80 mb-6" aria-hidden="true" />
+          {/* Thin champagne editorial hairline (desktop) */}
+          <div className="hidden lg:block w-10 h-px bg-[#B89B72]/80 mb-6" aria-hidden="true" />
 
-          <h1 className="font-heading text-[44px] xl:text-[54px] font-medium text-white leading-[1.08] tracking-[-0.03em] text-balance">
+          <h1 className="font-heading text-[24px] sm:text-[28px] lg:text-[44px] xl:text-[54px] font-medium text-white leading-[1.12] lg:leading-[1.08] tracking-[-0.025em] lg:tracking-[-0.03em] text-balance">
             {headline}
           </h1>
 
-          <p className="mt-5 text-[16px] xl:text-[17px] leading-[1.6] text-white/82 max-w-[44ch] font-normal">
+          <p className="hidden lg:block mt-5 text-[16px] xl:text-[17px] leading-[1.6] text-white/82 max-w-[44ch] font-normal">
             {subtitle}
           </p>
 
           {showPillars && (
-            <div className="mt-10 pt-6 border-t border-white/15 flex flex-wrap items-center gap-x-7 gap-y-3">
+            <div className="hidden lg:flex mt-10 pt-6 border-t border-white/15 flex-wrap items-center gap-x-7 gap-y-3">
               {pillars.map(({ icon: Icon, label }) => (
                 <div
                   key={label}
@@ -98,46 +99,8 @@ export function AuthHero({
             </div>
           )}
         </div>
-      </aside>
-
-      {/* Mobile Compact Photographic Banner */}
-      <header className="lg:hidden relative w-full h-40 sm:h-48 overflow-hidden bg-[#0F291E] shrink-0">
-        <Image
-          src={imageSrc}
-          alt={imageAlt}
-          fill
-          priority
-          sizes="100vw"
-          className="object-cover object-center"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0"
-          style={{
-            background:
-              "linear-gradient(180deg, rgba(15, 41, 30, 0.62) 0%, rgba(15, 41, 30, 0.35) 55%, rgba(15, 41, 30, 0.82) 100%)",
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 texture-photo-grain pointer-events-none"
-        />
-        <div className="relative z-10 h-full flex flex-col justify-between p-5 sm:p-6">
-          <Link
-            href="/"
-            className="inline-flex items-center w-fit rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-            aria-label="Nest & Nail Home"
-          >
-            <BrandLogo variant="light" size="sm" framed />
-          </Link>
-          <div>
-            <p className="font-heading text-[22px] sm:text-[26px] font-medium text-white leading-tight tracking-[-0.025em]">
-              {headline}
-            </p>
-          </div>
-        </div>
-      </header>
-    </>
+      </div>
+    </aside>
   );
 }
 
