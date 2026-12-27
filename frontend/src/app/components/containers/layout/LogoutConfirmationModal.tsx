@@ -3,72 +3,74 @@ import { createPortal } from "react-dom";
 import { LogOut } from "lucide-react";
 
 interface LogoutConfirmationModalProps {
-    isOpen: boolean;
-    onClose: () => void;
-    onConfirm: () => void;
+  isOpen: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
 }
 
 const LogoutConfirmationModal = ({
-    isOpen,
-    onClose,
-    onConfirm,
+  isOpen,
+  onClose,
+  onConfirm,
 }: LogoutConfirmationModalProps) => {
-    const [mounted, setMounted] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
-    useEffect(() => {
-        setMounted(true);
-        if (isOpen) {
-            document.body.style.overflow = "hidden";
-        }
-        return () => {
-            setMounted(false);
-            document.body.style.overflow = "unset";
-        };
-    }, [isOpen]);
+  useEffect(() => {
+    setMounted(true);
+    if (isOpen) {
+      document.body.style.overflow = "hidden";
+    }
+    return () => {
+      setMounted(false);
+      document.body.style.overflow = "unset";
+    };
+  }, [isOpen]);
 
-    if (!mounted || !isOpen) return null;
+  if (!mounted || !isOpen) return null;
 
-    return createPortal(
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
-            <div
-                className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity animate-in fade-in duration-300"
-                onClick={onClose}
-            />
+  return createPortal(
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
+      <div
+        className="absolute inset-0 bg-[#0F291E]/45 backdrop-blur-[3px] transition-opacity animate-in fade-in duration-200"
+        onClick={onClose}
+      />
 
-            <div className="relative bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95 fade-in duration-300 flex flex-col">
-                <div className="p-6 text-center">
-                    <div className="w-16 h-16 rounded-full mx-auto flex items-center justify-center mb-4 bg-red-50 text-red-600">
-                        <LogOut size={32} />
-                    </div>
+      <div className="relative bg-[#F8F7F4] border border-[#E3E7E2] rounded-2xl shadow-[0_24px_60px_-20px_rgba(15,41,30,0.3)] w-full max-w-md overflow-hidden animate-in zoom-in-95 fade-in duration-200">
+        <div className="p-7 text-center">
+          <div className="w-12 h-12 rounded-xl mx-auto flex items-center justify-center mb-4 bg-[#FEF3F2] border border-[#B42318]/15 text-[#B42318]">
+            <LogOut size={22} strokeWidth={1.75} />
+          </div>
 
-                    <h3 className="text-xl font-black text-gray-900 mb-2">
-                        Confirm Logout
-                    </h3>
+          <h3 className="font-heading text-[21px] font-semibold tracking-[-0.02em] text-[#0F291E] mb-2">
+            Confirm log out
+          </h3>
 
-                    <p className="text-gray-500 text-sm leading-relaxed mb-6">
-                        Are you sure you want to log out? <br />
-                        You will need to sign in again to access the admin dashboard.
-                    </p>
+          <p className="text-[#66736B] text-[14px] leading-relaxed mb-6">
+            Are you sure you want to log out? You will need to sign in again to
+            access your workspace.
+          </p>
 
-                    <div className="flex gap-3">
-                        <button
-                            onClick={onClose}
-                            className="flex-1 py-3 px-4 bg-gray-50 hover:bg-gray-100 text-gray-700 font-bold rounded-xl transition-all"
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            onClick={onConfirm}
-                            className="flex-1 py-3 px-4 font-bold rounded-xl text-white shadow-lg transform active:scale-95 transition-all bg-red-500 hover:bg-red-600 shadow-red-200"
-                        >
-                            Yes, Logout
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>,
-        document.body
-    );
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 h-11 px-4 bg-white border border-[#E3E7E2] hover:bg-[#E8EFE9]/50 text-[#18221D] text-[14px] font-medium rounded-[10px] transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={onConfirm}
+              className="flex-1 h-11 px-4 text-[14px] font-medium rounded-[10px] text-white bg-[#B42318] hover:bg-[#912018] transition-colors"
+            >
+              Yes, log out
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
 };
 
 export default LogoutConfirmationModal;

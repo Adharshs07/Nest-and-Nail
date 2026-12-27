@@ -36,32 +36,39 @@ export default function Pagination({
   };
 
   return (
-    <div className={clsx("flex items-center justify-center gap-1.5 mt-8", className)}>
-      {/* Prev */}
+    <nav
+      aria-label="Pagination"
+      className={clsx("flex items-center justify-center gap-1.5 mt-8", className)}
+    >
       <button
+        type="button"
         onClick={() => onPageChange(currentPage - 1)}
         disabled={currentPage === 1}
-        className="flex items-center gap-1 px-3 py-2 rounded-xl text-sm font-medium text-gray-600 bg-white border border-gray-200 hover:border-emerald-400 hover:text-emerald-700 transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-sm"
+        className="inline-flex items-center gap-1 h-9 px-3 rounded-[10px] text-[13.5px] font-medium text-[#18221D] bg-white border border-[#E3E7E2] hover:bg-[#E8EFE9]/60 hover:border-[#C5CEC7] transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
       >
-        <ChevronLeft className="w-4 h-4" />
-        Prev
+        <ChevronLeft className="w-4 h-4" strokeWidth={1.75} />
+        <span className="hidden sm:inline">Prev</span>
       </button>
 
-      {/* Page numbers */}
       {getPages().map((page, idx) =>
         page === "..." ? (
-          <span key={`ellipsis-${idx}`} className="px-3 py-2 text-gray-400 text-sm select-none">
+          <span
+            key={`ellipsis-${idx}`}
+            className="px-2.5 py-2 text-[#66736B] text-[13.5px] select-none"
+          >
             …
           </span>
         ) : (
           <button
             key={page}
+            type="button"
             onClick={() => onPageChange(page as number)}
+            aria-current={currentPage === page ? "page" : undefined}
             className={clsx(
-              "w-9 h-9 rounded-xl text-sm font-semibold transition-all shadow-sm border",
+              "w-9 h-9 rounded-[10px] text-[13.5px] font-medium tabular-nums transition-colors border cursor-pointer",
               currentPage === page
-                ? "bg-emerald-600 text-white border-emerald-600 shadow-emerald-200"
-                : "bg-white text-gray-700 border-gray-200 hover:border-emerald-400 hover:text-emerald-700"
+                ? "bg-[#0F291E] text-white border-[#0F291E]"
+                : "bg-white text-[#18221D] border-[#E3E7E2] hover:bg-[#E8EFE9]/60 hover:border-[#C5CEC7]"
             )}
           >
             {page}
@@ -69,15 +76,15 @@ export default function Pagination({
         )
       )}
 
-      {/* Next */}
       <button
+        type="button"
         onClick={() => onPageChange(currentPage + 1)}
         disabled={currentPage === totalPages}
-        className="flex items-center gap-1 px-3 py-2 rounded-xl text-sm font-medium text-gray-600 bg-white border border-gray-200 hover:border-emerald-400 hover:text-emerald-700 transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-sm"
+        className="inline-flex items-center gap-1 h-9 px-3 rounded-[10px] text-[13.5px] font-medium text-[#18221D] bg-white border border-[#E3E7E2] hover:bg-[#E8EFE9]/60 hover:border-[#C5CEC7] transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
       >
-        Next
-        <ChevronRight className="w-4 h-4" />
+        <span className="hidden sm:inline">Next</span>
+        <ChevronRight className="w-4 h-4" strokeWidth={1.75} />
       </button>
-    </div>
+    </nav>
   );
 }

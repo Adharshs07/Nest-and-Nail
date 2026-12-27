@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef, useCallback, Suspense } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import Image from "next/image";
+import { WorkerAvatar } from "@/app/components/shared/WorkerAvatar";
 import {
   Mail,
   Phone,
@@ -239,24 +239,17 @@ const UsersView = () => {
       className: "min-w-[280px]",
       accessorKey: "name",
       cell: (row) => (
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3.5">
           <div className="relative">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-50 to-emerald-100 flex items-center justify-center text-[#1B4332] font-bold text-lg shadow-sm border border-emerald-100/50 overflow-hidden">
-              {row.profileImageUrl ? (
-                <Image
-                  src={row.profileImageUrl}
-                  alt={row.name}
-                  fill
-                  unoptimized
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                row.name?.charAt(0) || <User size={20} />
-              )}
-            </div>
+            <WorkerAvatar
+              profileImageUrl={row.profileImageUrl}
+              name={row.name || "User"}
+              size="md"
+              shape="rounded"
+            />
             {row.isVerified === VerificationStatus.VERIFIED && (
               <div className="absolute -bottom-1 -right-1 bg-white rounded-full p-0.5 shadow-sm">
-                <BadgeCheck size={16} className="text-blue-500 fill-blue-50" />
+                <BadgeCheck size={15} className="text-[#2D6A4F] fill-[#E8EFE9]" />
               </div>
             )}
           </div>

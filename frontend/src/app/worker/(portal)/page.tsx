@@ -19,25 +19,25 @@ interface StatCardProps {
   color?: string;
 }
 
-const StatCard = ({ title, value, icon: Icon, color = "indigo" }: StatCardProps) => {
-  const colorMap: Record<string, { iconBg: string, iconColor: string }> = {
-    primary: { iconBg: "bg-emerald-50", iconColor: "text-emerald-600" },
-    secondary: { iconBg: "bg-teal-50", iconColor: "text-teal-600" },
-    info: { iconBg: "bg-sky-50", iconColor: "text-sky-600" },
-    warning: { iconBg: "bg-amber-50", iconColor: "text-amber-600" },
+const StatCard = ({ title, value, icon: Icon, color = "primary" }: StatCardProps) => {
+  const colorMap: Record<string, { iconBg: string; iconColor: string }> = {
+    primary: { iconBg: "bg-[#E8EFE9]", iconColor: "text-[#0F291E]" },
+    secondary: { iconBg: "bg-[#E8EFE9]", iconColor: "text-[#2D6A4F]" },
+    info: { iconBg: "bg-[#EEF6FB]", iconColor: "text-[#1D5B79]" },
+    warning: { iconBg: "bg-[#FEF6E7]", iconColor: "text-[#9A6315]" },
   };
   const theme = colorMap[color] || colorMap.primary;
 
   return (
-    <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm flex flex-col justify-between hover:shadow-md hover:border-gray-300 transition-all duration-200">
+    <div className="bg-white p-5 sm:p-6 rounded-2xl border border-[#E3E7E2] flex flex-col justify-between hover:border-[#C5CEC7] transition-colors duration-200">
       <div className="flex justify-between items-start mb-4">
-        <div className={`p-3 rounded-xl ${theme.iconBg} ${theme.iconColor}`}>
-          <Icon size={20} strokeWidth={2} />
+        <div className={`p-2.5 rounded-xl ${theme.iconBg} ${theme.iconColor}`}>
+          <Icon size={20} strokeWidth={1.75} />
         </div>
       </div>
       <div>
-        <h3 className="text-sm font-medium text-gray-500 mb-1">{title}</h3>
-        <p className="text-3xl font-semibold text-gray-900 tracking-tight">{value}</p>
+        <h3 className="text-[13.5px] font-medium text-[#66736B] mb-1">{title}</h3>
+        <p className="font-heading text-3xl font-semibold text-[#0F291E] tracking-[-0.025em] tabular-nums">{value}</p>
       </div>
     </div>
   );

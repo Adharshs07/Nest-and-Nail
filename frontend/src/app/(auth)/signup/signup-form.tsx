@@ -2,17 +2,8 @@
 
 import * as React from "react";
 import { useActionState, useState, useEffect, useRef } from "react";
-import {
-  User,
-  Wrench,
-  Shield,
-  KeyRound,
-  AtSign,
-  Loader2,
-  X,
-  Eye,
-  EyeOff,
-} from "lucide-react";
+import Link from "next/link";
+import { User, Mail, Lock, Loader2, X, AlertCircle } from "lucide-react";
 import {
   signup,
   completeSignup,
@@ -20,83 +11,44 @@ import {
 } from "../../actions/authentication/signup-actions";
 import OtpVerificationForm from "../otp/page";
 import { redirect, useRouter } from "next/navigation";
-import { GoogleLogin, CredentialResponse } from "@react-oauth/google";
+import { CredentialResponse } from "@react-oauth/google";
 import { handleGoogleSignIn } from "@/app/actions/authentication/google-actions";
 import { toast } from "react-hot-toast";
-import { motion } from "framer-motion";
-
-const roleConfig = {
-  client: {
-    icon: <User className="h-6 w-6 text-yellow-600" />,
-    buttonClass:
-      "bg-[#0f291e] text-white hover:bg-[#1B4332] shadow-lg shadow-green-900/20",
-    focusRingClass: "focus:ring-[#0f291e]",
-    checkboxClass:
-      "data-[state=checked]:bg-[#0f291e] data-[state=checked]:text-white",
-    linkClass: "text-yellow-600 hover:text-yellow-700",
-    badgeClass: "bg-yellow-50 text-yellow-700 border-yellow-200",
-  },
-  worker: {
-    icon: <Wrench className="h-6 w-6 text-green-600" />,
-    buttonClass:
-      "bg-[#0f291e] text-white hover:bg-[#1B4332] shadow-lg shadow-green-900/20",
-    focusRingClass: "focus:ring-[#0f291e]",
-    checkboxClass:
-      "data-[state=checked]:bg-[#0f291e] data-[state=checked]:text-white",
-    linkClass: "text-green-600 hover:text-green-700",
-    badgeClass: "bg-green-50 text-green-700 border-green-200",
-  },
-  admin: {
-    icon: <Shield className="h-6 w-6 text-teal-600" />,
-    buttonClass:
-      "bg-[#0f291e] text-white hover:bg-[#1B4332] shadow-lg shadow-green-900/20",
-    focusRingClass: "focus:ring-[#0f291e]",
-    checkboxClass:
-      "data-[state=checked]:bg-[#0f291e] data-[state=checked]:text-white",
-    linkClass: "text-teal-600 hover:text-teal-700",
-    badgeClass: "bg-teal-50 text-teal-700 border-teal-200",
-  },
-};
+import { motion, AnimatePresence } from "framer-motion";
+import { AuthHeader } from "@/app/components/auth/AuthHeader";
+import { AuthInput } from "@/app/components/auth/AuthInput";
+import { AuthButton } from "@/app/components/auth/AuthButton";
+import { RoleSelector, AuthRole } from "@/app/components/auth/RoleSelector";
+import { GoogleAuthSlot } from "@/app/components/auth/GoogleAuthSlot";
 
 type State = Awaited<ReturnType<typeof signup>>;
 
 const initialState: State = { error: null, fields: {} };
 
-const SignUpComponent = ({ role }: { role: "client" | "worker" }) => {
+const SignUpComponent = ({ role = "client" }: { role?: AuthRole }) => {
   const router = useRouter();
   const [state, formAction, pending] = useActionState(signup, initialState);
+  const [selectedRole, setSelectedRole] = useState<AuthRole>(role);
 
   const [showOtpModal, setShowOtpModal] = useState(false);
   const [signupData, setSignupData] = useState<{
     name: string;
     email: string;
     password: string;
-    role: "client" | "worker";
+    role: AuthRole;
   } | null>(null);
   const [otpError, setOtpError] = useState<string | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
 
   const passwordCaptureRef = useRef<string>("");
   const formRef = useRef<HTMLFormElement>(null);
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  
+
   const [passwordValue, setPasswordValue] = useState("");
   const [confirmPasswordValue, setConfirmPasswordValue] = useState("");
-
-  const currentRoleConfig = roleConfig[role];
-  const roleName = role.charAt(0).toUpperCase() + role.slice(1);
 
   const handleFormSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     const formData = new FormData(event.currentTarget);
     const password = formData.get("password") as string;
-
-    console.log("[SignUpComponent] Form submit - capturing password:", {
-      hasPassword: !!password,
-      length: password?.length,
-      preview: password ? password.substring(0, 3) + "..." : "[EMPTY]",
-    });
-
     passwordCaptureRef.current = password;
   };
 
@@ -118,65 +70,28 @@ const SignUpComponent = ({ role }: { role: "client" | "worker" }) => {
         name: state.fields.name || "",
         email: state.fields.email || "",
         password: passwordCaptureRef.current,
-        role: role,
+        role: (state.fields.role as AuthRole) || selectedRole,
       };
-
-      console.log(
-        "[SignUpComponent] Capturing signup data from state.fields:",
-        {
-          ...capturedData,
-          password: capturedData.password
-            ? `[${capturedData.password.length} chars]`
-            : "[EMPTY]",
-          ACTUAL_PASSWORD_DEBUG: capturedData.password,
-        }
-      );
 
       setSignupData(capturedData);
       setShowOtpModal(true);
     }
-  }, [state.otpSent, state.fields, role]);
+  }, [state.otpSent, state.fields, selectedRole]);
 
   const handleVerifyOtp = async (otp: string) => {
-    if (!signupData) {
-      console.error("[SignUpComponent] No signup data available");
-      return;
-    }
-
-    // 🔍 CRITICAL DEBUG: Log exactly what we're sending
-    console.log("[SignUpComponent CLIENT] Verifying OTP with data:", {
-      ...signupData,
-      password: signupData.password
-        ? `[${signupData.password.length} chars]`
-        : "[EMPTY]",
-      otp: otp ? `[${otp.length} chars]` : "[EMPTY]",
-      ACTUAL_PASSWORD_DEBUG: signupData.password,
-    });
+    if (!signupData) return;
 
     setIsVerifying(true);
     setOtpError(null);
 
     try {
-      const payload = {
+      const result = await completeSignup({
         name: signupData.name,
         email: signupData.email,
         password: signupData.password,
         role: signupData.role,
-        otp: otp,
-      };
-
-      console.log(
-        "[SignUpComponent CLIENT] Calling completeSignup with payload:",
-        {
-          ...payload,
-          password: payload.password
-            ? `[${payload.password.length} chars]`
-            : "[EMPTY]",
-          ACTUAL_PASSWORD_DEBUG: payload.password,
-        }
-      );
-
-      const result = await completeSignup(payload);
+        otp,
+      });
 
       if (result.success) {
         toast.success("Account created successfully!");
@@ -190,10 +105,12 @@ const SignUpComponent = ({ role }: { role: "client" | "worker" }) => {
           router.replace("/client");
         }
       } else {
+        setOtpError(result.error || "Verification failed");
         toast.error(result.error || "Verification failed");
       }
     } catch (err) {
       console.error("[SignUpComponent] Verification error:", err);
+      setOtpError("An unexpected error occurred");
       toast.error("An unexpected error occurred");
     } finally {
       setIsVerifying(false);
@@ -204,14 +121,14 @@ const SignUpComponent = ({ role }: { role: "client" | "worker" }) => {
     const token = credentialResponse.credential;
     if (!token) return;
 
-    const result = await handleGoogleSignIn(token, role);
+    const result = await handleGoogleSignIn(token, selectedRole);
 
     if (result?.success) {
       const redirectPath = result.user?.user_role || "client";
-      toast.success(result?.message)
+      toast.success(result?.message);
       redirect(redirectPath);
     } else {
-      toast.error("Google login error")
+      toast.error(result?.message || "Google sign-in error");
       console.log("Google login error");
     }
   }
@@ -222,14 +139,15 @@ const SignUpComponent = ({ role }: { role: "client" | "worker" }) => {
     setOtpError(null);
 
     try {
-      const result = await resendOtp(signupData.email, role);
-
+      const result = await resendOtp(signupData.email, signupData.role);
       if (!result.success) {
         setOtpError(result.error || "Failed to resend OTP");
+      } else {
+        toast.success("Verification code resent");
       }
     } catch (err) {
       setOtpError("Failed to resend OTP");
-      console.log(err)
+      console.log(err);
     }
   };
 
@@ -240,247 +158,195 @@ const SignUpComponent = ({ role }: { role: "client" | "worker" }) => {
     passwordCaptureRef.current = "";
   };
 
-  const inputClass = `w-full pl-9 pr-4 py-2.5 bg-gray-50 border border-gray-200 text-gray-900 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-white disabled:opacity-50 disabled:cursor-not-allowed transition-all ${currentRoleConfig.focusRingClass}`;
-
   return (
     <>
-      {/* <Toaster /> */}
-      <motion.div 
-        initial={{ opacity: 0, y: 15 }}
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, ease: "easeOut" }}
-        className="w-full"
+        transition={{ duration: 0.28, ease: "easeOut" }}
+        className="w-full space-y-6"
       >
-        <div className="w-full">
-          <div className="p-6 pb-0 text-center">
-            <div className="flex justify-center mb-4">
-              <div
-                className={`p-2.5 rounded-xl shadow-md border ${currentRoleConfig.badgeClass}`}
-              >
-                {currentRoleConfig.icon}
-              </div>
-            </div>
-            <h1 className="text-xl font-bold text-[#0f291e]">
-              Create {roleName} Account
-            </h1>
-            <p className="text-xs text-gray-500 mt-1">
-              Join us by filling out the form below.
-            </p>
-          </div>
+        <AuthHeader
+          title="Create your account"
+          subtitle="Get started with Nest & Nail."
+        />
 
-          <div className="px-6 pb-6 pt-4">
-            <form
-              ref={formRef}
-              action={formAction}
-              onSubmit={handleFormSubmit}
-              data-signup-form
-              className="space-y-3"
+        <form
+          ref={formRef}
+          action={formAction}
+          onSubmit={handleFormSubmit}
+          data-signup-form
+          className="space-y-4"
+        >
+          <input type="hidden" name="role" value={selectedRole} />
+
+
+          {state.error && (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-[11px] border border-[#B42318]/20 bg-[#FEF3F2] px-3.5 py-2.5 text-[13.5px] text-[#B42318]"
             >
-              {/* Hidden field for role */}
-              <input type="hidden" name="role" value={role} />
-
-              <div className="space-y-1.5">
-                <label
-                  htmlFor={`fullName-signup-${role}`}
-                  className="text-xs font-bold text-gray-700"
-                >
-                  Full Name
-                </label>
-                <div className="relative">
-                  <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  <input
-                    id={`fullName-signup-${role}`}
-                    name="name"
-                    type="text"
-                    required
-                    disabled={pending}
-                    defaultValue={state.fields?.name ?? ""}
-                    placeholder="John Doe"
-                    className={inputClass}
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label
-                  htmlFor={`email-signup-${role}`}
-                  className="text-xs font-bold text-gray-700"
-                >
-                  Email
-                </label>
-                <div className="relative">
-                  <AtSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  <input
-                    id={`email-signup-${role}`}
-                    name="email"
-                    type="email"
-                    required
-                    disabled={pending}
-                    defaultValue={state.fields?.email ?? ""}
-                    placeholder="you@example.com"
-                    className={inputClass}
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label
-                  htmlFor={`password-signup-${role}`}
-                  className="text-xs font-bold text-gray-700"
-                >
-                  Password
-                </label>
-                <div className="relative">
-                  <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  <input
-                    id={`password-signup-${role}`}
-                    name="password"
-                    type={showPassword ? "text" : "password"}
-                    required
-                    value={passwordValue}
-                    onChange={(e) => setPasswordValue(e.target.value)}
-                    disabled={pending}
-                    placeholder="••••••••"
-                    className={`${inputClass} pr-10`}
-                  />
-                  {passwordValue && (
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none"
-                    >
-                      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label
-                  htmlFor={`confirm-password-signup-${role}`}
-                  className="text-xs font-bold text-gray-700"
-                >
-                  Confirm Password
-                </label>
-                <div className="relative">
-                  <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  <input
-                    id={`confirm-password-signup-${role}`}
-                    name="confirmPassword"
-                    type={showConfirmPassword ? "text" : "password"}
-                    required
-                    value={confirmPasswordValue}
-                    onChange={(e) => setConfirmPasswordValue(e.target.value)}
-                    disabled={pending}
-                    placeholder="••••••••"
-                    className={`${inputClass} pr-10`}
-                  />
-                  {confirmPasswordValue && (
-                    <button
-                      type="button"
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none"
-                    >
-                      {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={pending}
-                className={`w-full py-2.5 px-4 font-bold rounded-lg transition-all transform hover:-translate-y-0.5 active:translate-y-0 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-white disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none ${currentRoleConfig.buttonClass} ${currentRoleConfig.focusRingClass}`}
-              >
-                {pending ? (
-                  <span className="flex items-center justify-center gap-2">
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Sending OTP...
-                  </span>
-                ) : (
-                  `Sign Up`
-                )}
-              </button>
-            </form>
-
-            <div className="relative my-4">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-gray-200"></div>
-              </div>
-              <div className="relative flex justify-center text-xs">
-                <span className="px-2 bg-white text-gray-400 font-medium">
-                  Or continue with
-                </span>
-              </div>
-            </div>
-
-            <div className="mt-6 flex justify-center w-full">
-              <GoogleLogin
-                onSuccess={onGoogleSuccess}
-                useOneTap
-                theme="outline"
-                shape="circle"
-                width="330"
+              <AlertCircle
+                className="h-4 w-4 shrink-0 mt-0.5"
+                strokeWidth={2}
+                aria-hidden="true"
               />
+              <span>{state.error}</span>
             </div>
+          )}
+
+          <AuthInput
+            id={`fullName-signup-${selectedRole}`}
+            name="name"
+            type="text"
+            label="Full name"
+            autoComplete="name"
+            required
+            disabled={pending}
+            defaultValue={state.fields?.name ?? ""}
+            placeholder="Jordan Ellis"
+            icon={<User className="h-[18px] w-[18px]" strokeWidth={1.75} />}
+          />
+
+          <AuthInput
+            id={`email-signup-${selectedRole}`}
+            name="email"
+            type="email"
+            label="Email address"
+            autoComplete="email"
+            required
+            disabled={pending}
+            defaultValue={state.fields?.email ?? ""}
+            placeholder="you@example.com"
+            icon={<Mail className="h-[18px] w-[18px]" strokeWidth={1.75} />}
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <AuthInput
+              id={`password-signup-${selectedRole}`}
+              name="password"
+              type="password"
+              label="Password"
+              autoComplete="new-password"
+              required
+              value={passwordValue}
+              onChange={(e) => setPasswordValue(e.target.value)}
+              disabled={pending}
+              placeholder="Create password"
+              icon={<Lock className="h-[18px] w-[18px]" strokeWidth={1.75} />}
+            />
+
+            <AuthInput
+              id={`confirm-password-signup-${selectedRole}`}
+              name="confirmPassword"
+              type="password"
+              label="Confirm password"
+              autoComplete="new-password"
+              required
+              value={confirmPasswordValue}
+              onChange={(e) => setConfirmPasswordValue(e.target.value)}
+              disabled={pending}
+              placeholder="Repeat password"
+              icon={<Lock className="h-[18px] w-[18px]" strokeWidth={1.75} />}
+            />
           </div>
 
-          <div className="p-4 pt-0 pb-6 text-center text-xs bg-white">
-            <p className="text-gray-500">
-              Already have an account?{" "}
-              <a
-                href="/login"
-                className={`font-bold ${currentRoleConfig.linkClass} transition-colors`}
-              >
-                Sign in
-              </a>
-            </p>
+          <div className="pt-1">
+            <AuthButton
+              type="submit"
+              isLoading={pending}
+              loadingText="Sending verification code..."
+            >
+              Create account
+            </AuthButton>
           </div>
+        </form>
+
+        {/* Elegant Divider */}
+        <div className="relative flex items-center gap-4">
+          <div className="h-px flex-1 bg-[#E3E7E2]" />
+          <span className="text-[13px] text-[#66736B] font-normal">or</span>
+          <div className="h-px flex-1 bg-[#E3E7E2]" />
         </div>
+
+        <GoogleAuthSlot
+          onSuccess={onGoogleSuccess}
+          onError={() => toast.error("Google sign-in was cancelled")}
+          text="continue_with"
+        />
+
+        <p className="text-center text-[14px] text-[#66736B]">
+          Already have an account?{" "}
+          <Link
+            href="/login"
+            className="font-semibold text-[#0F291E] hover:text-[#2D6A4F] underline underline-offset-4 decoration-[#B89B72]/70 hover:decoration-[#2D6A4F] transition-colors"
+          >
+            Sign in
+          </Link>
+        </p>
       </motion.div>
 
-      {showOtpModal && signupData && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
-          <div className="relative w-full max-w-md animate-in zoom-in-95 duration-200">
-            <div className="bg-white border border-gray-100 rounded-2xl shadow-2xl overflow-hidden relative">
-              <button
-                onClick={handleCloseModal}
-                className="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition-colors z-10 p-1 rounded-full hover:bg-gray-100"
-                aria-label="Close modal"
-              >
-                <X className="h-5 w-5" />
-              </button>
+      {/* OTP Verification Modal */}
+      <AnimatePresence>
+        {showOtpModal && signupData && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 bg-[#0F291E]/45 backdrop-blur-[3px] flex items-center justify-center z-50 p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Email verification"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.97, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.97, y: 8 }}
+              transition={{ duration: 0.22, ease: "easeOut" }}
+              className="relative w-full max-w-[440px]"
+            >
+              <div className="bg-[#F8F7F4] border border-[#E3E7E2] rounded-2xl shadow-[0_24px_60px_-20px_rgba(15,41,30,0.35)] overflow-hidden relative p-5 sm:p-6">
+                <button
+                  type="button"
+                  onClick={handleCloseModal}
+                  className="absolute top-4 right-4 p-2 rounded-lg text-[#66736B] hover:text-[#0F291E] hover:bg-[#E8EFE9]/70 transition-colors z-10"
+                  aria-label="Close modal"
+                >
+                  <X className="h-4 w-4" strokeWidth={1.75} />
+                </button>
 
-              <div className="p-6">
                 <OtpVerificationForm
                   email={signupData.email}
                   onVerify={handleVerifyOtp}
                   onResend={handleResendOtp}
                 />
-              </div>
-            </div>
 
-            {otpError && (
-              <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg shadow-sm">
-                <p className="text-sm text-red-600 text-center font-medium">
-                  {otpError}
-                </p>
+                {otpError && (
+                  <div
+                    role="alert"
+                    className="mt-2 flex items-center justify-center gap-2 rounded-[10px] border border-[#B42318]/20 bg-[#FEF3F2] px-3 py-2.5 text-[13px] font-medium text-[#B42318]"
+                  >
+                    <AlertCircle className="h-4 w-4 shrink-0" />
+                    <span>{otpError}</span>
+                  </div>
+                )}
               </div>
-            )}
 
-            {isVerifying && (
-              <div className="absolute inset-0 bg-white/80 backdrop-blur-sm flex items-center justify-center rounded-2xl">
-                <div className="bg-white border border-gray-200 p-6 rounded-xl shadow-xl flex flex-col items-center">
-                  <Loader2 className="h-8 w-8 animate-spin text-[#DC2626] mx-auto" />
-                  <p className="text-gray-900 mt-4 text-sm font-medium">
-                    Verifying OTP...
-                  </p>
+              {isVerifying && (
+                <div className="absolute inset-0 bg-[#F8F7F4]/85 backdrop-blur-[2px] flex items-center justify-center rounded-2xl">
+                  <div className="flex flex-col items-center gap-3">
+                    <Loader2 className="h-7 w-7 animate-spin text-[#0F291E]" />
+                    <p className="text-[14px] font-medium text-[#0F291E]">
+                      Verifying code...
+                    </p>
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 };

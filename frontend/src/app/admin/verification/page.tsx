@@ -24,6 +24,7 @@ import {
 import { VerificationStatus } from "@/shared/enums/authEnums";
 import toast from "react-hot-toast";
 import Image from "next/image";
+import { WorkerAvatar } from "@/app/components/shared/WorkerAvatar";
 
 /* ---------------------------------------------------------------------------
  * TABLE TYPES
@@ -113,21 +114,14 @@ const VerificationModal: React.FC<VerificationModalProps> = ({
           <div className="grid md:grid-cols-3 gap-8">
             {/* LEFT: Profile */}
             <div className="md:col-span-1 space-y-6">
-              <div className="text-center bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-                <div className="w-24 h-24 mx-auto rounded-2xl bg-gradient-to-br from-emerald-50 to-emerald-100 mb-4 overflow-hidden border border-emerald-100 shadow-inner flex items-center justify-center relative">
-                  {request.profilePictureUrl ? (
-                    <Image
-                      src={request.profilePictureUrl}
-                      alt={request.name}
-                      fill
-                      unoptimized
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <span className="text-3xl font-bold text-[#1B4332]">
-                      {request.name.charAt(0)}
-                    </span>
-                  )}
+              <div className="text-center bg-white p-6 rounded-2xl border border-[#E3E7E2] shadow-[0_1px_2px_rgba(15,41,30,0.03)]">
+                <div className="flex justify-center mb-4">
+                  <WorkerAvatar
+                    profilePictureUrl={request.profilePictureUrl}
+                    name={request.name}
+                    size="xl"
+                    shape="rounded"
+                  />
                 </div>
                 <h2 className="text-lg font-bold text-gray-900">
                   {request.name}
@@ -451,22 +445,13 @@ const VerificationsPendingView: React.FC = () => {
       header: "Applicant",
       className: "min-w-[240px]",
       cell: (row) => (
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-gray-50 overflow-hidden border border-gray-100 flex items-center justify-center shadow-sm relative">
-            {row.profilePictureUrl ? (
-              <Image
-                src={row.profilePictureUrl}
-                alt={row.name}
-                fill
-                unoptimized
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <span className="text-base font-bold text-gray-400">
-                {row.name.charAt(0)}
-              </span>
-            )}
-          </div>
+        <div className="flex items-center gap-3.5">
+          <WorkerAvatar
+            profilePictureUrl={row.profilePictureUrl}
+            name={row.name}
+            size="md"
+            shape="rounded"
+          />
           <div>
             <div className="font-bold text-gray-900">{row.name}</div>
             <div className="text-xs text-gray-500 font-mono mt-0.5">

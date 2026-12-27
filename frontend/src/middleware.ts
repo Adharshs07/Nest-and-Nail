@@ -9,7 +9,9 @@ export async function middleware(req: NextRequest) {
 
   if (
     pathname.includes("_next") ||
-    pathname.includes("favicon")
+    pathname.includes("favicon") ||
+    pathname === "/icon.svg" ||
+    pathname.startsWith("/images/")
   ) {
     return NextResponse.next();
   }
@@ -92,6 +94,6 @@ export async function middleware(req: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)",
+    "/((?!api|_next/static|_next/image|favicon.ico|icon.svg|images/|sitemap.xml|robots.txt).*)",
   ],
 };

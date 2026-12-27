@@ -1,63 +1,76 @@
 @import "tailwindcss";
 
-/* FIX: The error occurred because "tailwindcss-animate" wasn't installed.
-   1. Run `pnpm add tailwindcss-animate` in your terminal.
-   2. Uncomment the line below to enable Shadcn animations.
-*/
-/* @plugin "tailwindcss-animate"; */
+@theme inline {
+  /* --- Nest & Nail Brand Palette --- */
+  --color-forest: #0f291e;
+  --color-forest-secondary: #1b4332;
+  --color-forest-accent: #2d6a4f;
+  --color-sage: #e8efe9;
+  --color-ivory: #f8f7f4;
+  --color-surface: #ffffff;
+  --color-ink: #18221d;
+  --color-ink-muted: #66736b;
+  --color-line: #e3e7e2;
+  --color-champagne: #b89b72;
+  --color-champagne-soft: #f3ede3;
 
-@theme {
-  /* 1. Map Shadcn Semantic Colors */
-  --color-background: hsl(var(--background));
-  --color-foreground: hsl(var(--foreground));
+  /* --- Shadcn Semantic Color Mapping --- */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
 
-  --color-card: hsl(var(--card));
-  --color-card-foreground: hsl(var(--card-foreground));
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
 
-  --color-popover: hsl(var(--popover));
-  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
 
-  --color-primary: hsl(var(--primary));
-  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
 
-  --color-secondary: hsl(var(--secondary));
-  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
 
-  --color-muted: hsl(var(--muted));
-  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
 
-  --color-accent: hsl(var(--accent));
-  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
 
-  --color-destructive: hsl(var(--destructive));
-  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
 
-  --color-border: hsl(var(--border));
-  --color-input: hsl(var(--input));
-  --color-ring: hsl(var(--ring));
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
 
-  /* 2. Add Your Custom "Gold" Utility Class 
-     Usage: bg-gold text-gold-foreground
-  */
-  --color-gold: hsl(var(--gold));
-  --color-gold-foreground: hsl(var(--gold-foreground));
+  --color-gold: var(--gold);
+  --color-gold-foreground: var(--gold-foreground);
 
-  /* 3. Map Sidebar Colors (New Shadcn Feature) */
-  --color-sidebar: hsl(var(--sidebar-background));
-  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
-  --color-sidebar-primary: hsl(var(--sidebar-primary));
-  --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
-  --color-sidebar-accent: hsl(var(--sidebar-accent));
-  --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
-  --color-sidebar-border: hsl(var(--sidebar-border));
-  --color-sidebar-ring: hsl(var(--sidebar-ring));
+  /* --- Sidebar Variables --- */
+  --color-sidebar: var(--sidebar-background);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
 
-  /* 4. Radius Mapping */
+  /* --- Typography --- */
+  --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-manrope), "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* --- Border Radius --- */
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
 
-  /* 5. Custom Animation (Optional fade-in for classy load) */
+  /* --- Shadows --- */
+  --shadow-soft: 0 1px 2px rgba(15, 41, 30, 0.04), 0 8px 24px -12px rgba(15, 41, 30, 0.08);
+  --shadow-elevated: 0 2px 6px rgba(15, 41, 30, 0.05), 0 20px 40px -16px rgba(15, 41, 30, 0.14);
+
+  /* --- Accordion Animations --- */
   --animate-accordion-down: accordion-down 0.2s ease-out;
   --animate-accordion-up: accordion-up 0.2s ease-out;
 
@@ -73,121 +86,163 @@
 
 @layer base {
   :root {
-    /* --- Classy Light Theme --- */
-    
-    /* Background: CHANGED TO PURE WHITE */
-    --background: 0 0% 100%;
-    /* Foreground: Deep Charcoal */
-    --foreground: 160 5% 20%;
+    --background: #f8f7f4;
+    --foreground: #18221d;
 
-    /* Card: White */
-    --card: 0 0% 100%;
-    --card-foreground: 160 5% 20%;
+    --card: #ffffff;
+    --card-foreground: #18221d;
 
-    /* Popover */
-    --popover: 0 0% 100%;
-    --popover-foreground: 160 5% 20%;
+    --popover: #ffffff;
+    --popover-foreground: #18221d;
 
-    /* Primary: Deep Jungle Green */
-    --primary: 166 45% 18%;
-    --primary-foreground: 0 0% 100%;
+    --primary: #0f291e;
+    --primary-foreground: #ffffff;
 
-    /* Secondary: Sage Mist */
-    --secondary: 150 20% 93%;
-    --secondary-foreground: 166 45% 18%;
+    --secondary: #e8efe9;
+    --secondary-foreground: #0f291e;
 
-    /* Muted */
-    --muted: 40 20% 92%;
-    --muted-foreground: 160 2% 45%;
+    --muted: #efeee9;
+    --muted-foreground: #66736b;
 
-    /* Accent */
-    --accent: 40 30% 94%;
-    --accent-foreground: 166 45% 18%;
+    --accent: #e8efe9;
+    --accent-foreground: #0f291e;
 
-    /* Destructive */
-    --destructive: 0 70% 60%;
-    --destructive-foreground: 0 0% 100%;
+    --destructive: #b42318;
+    --destructive-foreground: #ffffff;
 
-    /* Border */
-    --border: 150 10% 88%;
-    --input: 150 10% 88%;
+    --border: #e3e7e2;
+    --input: #e3e7e2;
+    --ring: #2d6a4f;
 
-    /* Ring: Gold Accent */
-    --ring: 35 85% 55%;
-
-    /* Custom Gold */
-    --gold: 35 85% 55%;
-    --gold-foreground: 0 0% 100%;
+    --gold: #b89b72;
+    --gold-foreground: #ffffff;
 
     --radius: 0.75rem;
 
-    /* Sidebar Variables */
-    --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 160 5% 20%;
-    --sidebar-primary: 166 45% 18%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 40 30% 94%;
-    --sidebar-accent-foreground: 166 45% 18%;
-    --sidebar-border: 150 10% 88%;
-    --sidebar-ring: 35 85% 55%;
+    --sidebar-background: #ffffff;
+    --sidebar-foreground: #18221d;
+    --sidebar-primary: #0f291e;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #e8efe9;
+    --sidebar-accent-foreground: #0f291e;
+    --sidebar-border: #e3e7e2;
+    --sidebar-ring: #2d6a4f;
   }
 
   .dark {
-    /* --- Classy Dark Theme --- */
-    
-    /* Background: Deep Forest Green (instead of Pitch Black) */
-    --background: 166 45% 6%;
-    --foreground: 40 33% 98%;
+    --background: #0b1c15;
+    --foreground: #f8f7f4;
 
-    --card: 166 45% 8%;
-    --card-foreground: 40 33% 98%;
+    --card: #0f291e;
+    --card-foreground: #f8f7f4;
 
-    --popover: 166 45% 8%;
-    --popover-foreground: 40 33% 98%;
+    --popover: #0f291e;
+    --popover-foreground: #f8f7f4;
 
-    --primary: 150 40% 40%;
-    --primary-foreground: 0 0% 100%;
+    --primary: #2d6a4f;
+    --primary-foreground: #ffffff;
 
-    --secondary: 166 30% 15%;
-    --secondary-foreground: 40 33% 98%;
+    --secondary: #1b4332;
+    --secondary-foreground: #f8f7f4;
 
-    --muted: 166 30% 15%;
-    --muted-foreground: 150 10% 65%;
+    --muted: #163628;
+    --muted-foreground: #a5b4aa;
 
-    --accent: 166 30% 15%;
-    --accent-foreground: 40 33% 98%;
+    --accent: #1b4332;
+    --accent-foreground: #f8f7f4;
 
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 40 33% 98%;
+    --destructive: #912018;
+    --destructive-foreground: #f8f7f4;
 
-    --border: 166 30% 15%;
-    --input: 166 30% 15%;
-    
-    --ring: 35 85% 55%;
+    --border: #1e4233;
+    --input: #1e4233;
+    --ring: #b89b72;
 
-    --gold: 35 85% 55%;
-    --gold-foreground: 0 0% 100%;
+    --gold: #b89b72;
+    --gold-foreground: #0f291e;
 
-    --sidebar-background: 166 45% 6%;
-    --sidebar-foreground: 40 33% 98%;
-    --sidebar-primary: 150 40% 40%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 166 30% 15%;
-    --sidebar-accent-foreground: 40 33% 98%;
-    --sidebar-border: 166 30% 15%;
-    --sidebar-ring: 35 85% 55%;
+    --sidebar-background: #0b1c15;
+    --sidebar-foreground: #f8f7f4;
+    --sidebar-primary: #2d6a4f;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #1b4332;
+    --sidebar-accent-foreground: #f8f7f4;
+    --sidebar-border: #1e4233;
+    --sidebar-ring: #b89b72;
   }
-}
 
-/* Apply Base Styles */
-@layer base {
   * {
     border-color: var(--border);
     outline-color: var(--ring);
   }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
   body {
     background-color: var(--background);
     color: var(--foreground);
+    font-family: var(--font-sans);
     font-feature-settings: "rlig" 1, "calt" 1;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+    letter-spacing: -0.02em;
+  }
+
+  ::selection {
+    background-color: #0f291e;
+    color: #ffffff;
+  }
+}
+
+/* --- Subtle Editorial Surface Textures (2–4% opacity) --- */
+.texture-paper {
+  position: relative;
+}
+.texture-paper::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 220px 220px;
+}
+
+.texture-photo-grain {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='1'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 180px 180px;
+  opacity: 0.04;
+}
+
+.texture-architectural {
+  background-image:
+    linear-gradient(to right, rgba(15, 41, 30, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 41, 30, 0.03) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.texture-architectural-dark {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+/* Smooth reduced-motion compliance */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

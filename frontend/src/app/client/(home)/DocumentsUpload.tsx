@@ -137,7 +137,7 @@ const FileUploader: React.FC<FileUploaderProps> = ({
         className={`relative border-2 border-dashed rounded-xl transition-all duration-200 cursor-pointer group
         ${error ? "border-red-300 bg-red-50" : ""}
         ${isDragging
-            ? "border-[#DC2626] bg-red-50/50"
+            ? "border-[#2D6A4F] bg-[#E8EFE9]/60"
             : "border-gray-200 hover:border-[#1B4332] hover:bg-gray-50"
           }
         ${file ? "bg-green-50 border-green-200 border-solid" : "bg-white"}
@@ -202,7 +202,7 @@ const FileUploader: React.FC<FileUploaderProps> = ({
                   </div>
                   <div className="w-full bg-gray-100 h-2 rounded-full overflow-hidden">
                     <div
-                      className="bg-[#DC2626] h-full transition-all duration-300"
+                      className="bg-[#0F291E] h-full transition-all duration-300"
                       style={{ width: `${uploadProgress}%` }}
                     />
                   </div>
@@ -210,7 +210,7 @@ const FileUploader: React.FC<FileUploaderProps> = ({
               ) : (
                 <>
                   <p className="text-sm font-bold text-gray-900">
-                    <span className="text-[#DC2626]">Click to upload</span> or
+                    <span className="text-[#0F291E] underline underline-offset-2">Click to upload</span> or
                     drag and drop
                   </p>
                   <p className="text-xs text-gray-500 mt-2 max-w-xs mx-auto leading-relaxed">
@@ -401,7 +401,7 @@ const WorkerVerificationFlow: React.FC<WorkerVerificationFlowProps> = ({
   const renderStep2 = () => (
     <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="text-center mb-4">
-        <div className="w-12 h-12 bg-red-50 rounded-xl flex items-center justify-center mx-auto mb-2 text-[#DC2626]">
+        <div className="w-12 h-12 bg-[#E8EFE9] rounded-xl flex items-center justify-center mx-auto mb-2 text-[#0F291E]">
           <ShieldCheck size={24} />
         </div>
         <h2 className="text-xl font-extrabold text-[#1B4332]">
@@ -490,13 +490,13 @@ const WorkerVerificationFlow: React.FC<WorkerVerificationFlowProps> = ({
                 <X size={20} />
               </button>
             </div>
-            <div className="h-2 bg-gray-100 rounded-full overflow-hidden flex">
+            <div className="h-1.5 bg-[#E8EFE9] rounded-full overflow-hidden flex">
               <div
-                className={`h-full transition-all duration-500 ease-out ${step >= 1 ? "bg-[#DC2626] w-1/2" : "bg-transparent w-1/2"
+                className={`h-full transition-all duration-500 ease-out ${step >= 1 ? "bg-[#0F291E] w-1/2" : "bg-transparent w-1/2"
                   }`}
               />
               <div
-                className={`h-full transition-all duration-500 ease-out ${step >= 2 ? "bg-[#DC2626] w-1/2" : "bg-transparent w-1/2"
+                className={`h-full transition-all duration-500 ease-out ${step >= 2 ? "bg-[#2D6A4F] w-1/2" : "bg-transparent w-1/2"
                   }`}
               />
             </div>

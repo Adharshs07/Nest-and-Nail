@@ -11,17 +11,12 @@ export default function AdminLayout({
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  const toggleSidebar = () => setSidebarOpen(!sidebarOpen);
+  const toggleSidebar = () => setSidebarOpen((prev) => !prev);
 
   return (
-    <div className="h-screen bg-[#F3F4F6] flex overflow-hidden font-sans">
+    <div className="h-screen bg-[#F8F7F4] text-[#18221D] flex overflow-hidden font-sans">
       <Sidebar isOpen={sidebarOpen} toggleSidebar={toggleSidebar} />
-      {/* 
-        Main Content Wrapper 
-        - We apply lg:pl-20 because the sidebar is fixed and takes up 5rem (20 * 4px) in its collapsed state on desktop.
-        - When expanded, it floats over the content, so we don't increase padding.
-      */}
-      <div className="flex flex-col flex-1 overflow-hidden lg:pl-20 transition-all duration-300">
+      <div className="flex flex-col flex-1 overflow-hidden lg:pl-[76px] transition-all duration-250">
         <Navbar onMenuClick={toggleSidebar} sidebarOpen={sidebarOpen} />
         <main className="flex-1 overflow-auto p-4 lg:p-6">{children}</main>
       </div>

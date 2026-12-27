@@ -1,8 +1,20 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Wallet as WalletIcon, CreditCard } from "lucide-react";
-import { getWalletBalanceAction, getTransactionsAction } from "@/app/actions/client/wallet-actions";
+import {
+  Wallet as WalletIcon,
+  CreditCard,
+  ArrowDownRight,
+  ArrowUpRight,
+} from "lucide-react";
+import {
+  getWalletBalanceAction,
+  getTransactionsAction,
+} from "@/app/actions/client/wallet-actions";
+import { ListingHeader } from "@/app/components/shared/ListingHeader";
+import { StatusBadge } from "@/app/components/shared/StatusBadge";
+import { EmptyState } from "@/app/components/shared/EmptyState";
+import { formatCurrency, formatDateTime, formatLabel } from "@/lib/format";
 
 interface Transaction {
   type: "CREDIT" | "DEBIT";
@@ -17,112 +29,135 @@ export default function AdminWalletPage() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  const fetchWallet = async () => {
-    setIsLoading(true);
-    const balanceRes = await getWalletBalanceAction();
-    if (balanceRes.success && balanceRes.data) {
-      setBalance(balanceRes.data.balance);
-    }
-    const txRes = await getTransactionsAction();
-    if (txRes.success && txRes.data) {
-      const txData = Array.isArray(txRes.data) ? txRes.data : (txRes.data as { transactions?: Transaction[] }).transactions || [];
-      setTransactions(txData);
-    }
-    setIsLoading(false);
-  };
-
   useEffect(() => {
+    const fetchWallet = async () => {
+      setIsLoading(true);
+      const balanceRes = await getWalletBalanceAction();
+      if (balanceRes.success && balanceRes.data) {
+        setBalance(balanceRes.data.balance);
+      }
+      const txRes = await getTransactionsAction();
+      if (txRes.success && txRes.data) {
+        const txData = Array.isArray(txRes.data)
+          ? txRes.data
+          : (txRes.data as { transactions?: Transaction[] }).transactions || [];
+        setTransactions(txData);
+      }
+      setIsLoading(false);
+    };
     fetchWallet();
   }, []);
 
   return (
-    <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-300">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
-        <div>
-          <h1 className="text-3xl font-black text-gray-900 tracking-tight">Platform Wallet</h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Monitor platform fees and administrative balance
-          </p>
-        </div>
-      </div>
+    <div className="max-w-6xl mx-auto space-y-6 pb-8">
+      <ListingHeader
+        eyebrow="Administration"
+        title="Platform wallet"
+        subtitle="Monitor platform fees, administrative credits, and wallet movements."
+      />
 
-      <div className="grid lg:grid-cols-3 gap-8">
+      <div className="grid lg:grid-cols-3 gap-6">
+        {/* Balance Card */}
         <div className="lg:col-span-1">
-          <div className="bg-gradient-to-br from-indigo-900 to-indigo-950 text-white p-8 rounded-3xl shadow-lg relative overflow-hidden h-[300px] flex flex-col justify-between">
-            <div className="relative z-10">
-              <div className="flex justify-between items-start">
-                <div>
-                  <p className="text-xs font-bold text-indigo-200 uppercase tracking-widest">
-                    Available Balance
-                  </p>
-                  <h2 className="text-5xl font-black mt-4 tracking-tight">
-                    {isLoading ? "..." : `₹${balance.toLocaleString()}`}
-                  </h2>
-                </div>
-                <div className="p-3 bg-white/10 rounded-2xl backdrop-blur-sm">
-                  <WalletIcon className="text-indigo-200" size={32} />
-                </div>
+          <div className="bg-[#0F291E] text-white p-7 rounded-2xl border border-[#1B4332] relative overflow-hidden h-[260px] flex flex-col justify-between">
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 texture-architectural-dark opacity-45 pointer-events-none"
+            />
+            <div className="relative z-10 flex justify-between items-start gap-4">
+              <div>
+                <p className="text-[12.5px] font-medium text-white/70">
+                  Available balance
+                </p>
+                <h2 className="font-heading text-4xl font-semibold mt-3 tracking-[-0.025em] tabular-nums">
+                  {isLoading ? "—" : formatCurrency(balance)}
+                </h2>
+              </div>
+              <div className="p-2.5 bg-white/10 rounded-xl border border-white/10">
+                <WalletIcon
+                  className="text-[#B89B72]"
+                  size={22}
+                  strokeWidth={1.75}
+                />
               </div>
             </div>
-            <div className="relative z-10 border-t border-indigo-800/50 pt-6">
-              <p className="text-sm text-indigo-300">
-                All platform fees and admin credits will be reflected here.
+            <div className="relative z-10 border-t border-white/12 pt-4">
+              <p className="text-[13px] text-white/65 leading-relaxed">
+                All platform service fees and administrative credits are settled
+                to this balance.
               </p>
             </div>
-            
-            {/* Decorative circles */}
-            <div className="absolute -top-24 -right-24 w-64 h-64 bg-indigo-500/20 rounded-full blur-3xl"></div>
-            <div className="absolute -bottom-24 -left-24 w-64 h-64 bg-purple-500/20 rounded-full blur-3xl"></div>
           </div>
         </div>
 
-        <div className="lg:col-span-2 bg-white rounded-3xl border border-gray-100 shadow-sm overflow-hidden flex flex-col h-[500px]">
-          <div className="px-8 py-6 border-b border-gray-100 flex justify-between items-center bg-white sticky top-0 z-10">
-            <h3 className="text-lg font-bold text-gray-900 flex items-center gap-3">
-              <div className="p-2 bg-indigo-50 text-indigo-600 rounded-xl">
-                <CreditCard size={20} />
-              </div>
-              Recent Transactions
+        {/* Recent Transactions */}
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-[#E3E7E2] overflow-hidden flex flex-col min-h-[420px]">
+          <div className="px-6 py-4 border-b border-[#E3E7E2] flex items-center gap-2.5">
+            <CreditCard className="w-5 h-5 text-[#0F291E]" strokeWidth={1.75} />
+            <h3 className="font-heading text-[17px] font-semibold text-[#0F291E]">
+              Recent transactions
             </h3>
           </div>
-          
+
           <div className="flex-1 overflow-y-auto">
             {isLoading ? (
-              <div className="flex items-center justify-center h-full">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+              <div className="p-6 space-y-4 animate-pulse">
+                {[1, 2, 3, 4].map((i) => (
+                  <div key={i} className="h-14 rounded-xl bg-[#F8F7F4]" />
+                ))}
               </div>
             ) : transactions.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-full text-center p-8">
-                <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mb-4">
-                  <WalletIcon size={32} className="text-gray-300" />
-                </div>
-                <h4 className="text-gray-900 font-bold mb-1">No transactions yet</h4>
-                <p className="text-gray-500 text-sm">Platform fees will appear here once bookings are paid.</p>
+              <div className="p-6">
+                <EmptyState
+                  icon={<WalletIcon className="w-5 h-5" strokeWidth={1.75} />}
+                  title="No transactions yet"
+                  description="Platform fees will appear here once bookings are paid."
+                  className="border-0 py-10"
+                />
               </div>
             ) : (
-              <div className="divide-y divide-gray-50">
-                {transactions.map((tx: Transaction, idx: number) => (
-                  <div key={idx} className="p-6 flex items-center justify-between hover:bg-gray-50/50 transition-colors">
-                    <div className="flex items-center gap-4">
-                      <div className={`p-3.5 rounded-2xl ${tx.type === "CREDIT" ? "bg-emerald-50 text-emerald-600" : "bg-rose-50 text-rose-600"}`}>
-                        {tx.type === "CREDIT" ? <WalletIcon size={20} /> : <CreditCard size={20} />}
+              <div className="divide-y divide-[#E3E7E2]/70">
+                {transactions.map((tx, idx) => (
+                  <div
+                    key={idx}
+                    className="px-6 py-4 flex items-center justify-between gap-4 hover:bg-[#E8EFE9]/35 transition-colors"
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                          tx.type === "CREDIT"
+                            ? "bg-[#E8EFE9] text-[#1B4332]"
+                            : "bg-[#FEF3F2] text-[#B42318]"
+                        }`}
+                      >
+                        {tx.type === "CREDIT" ? (
+                          <ArrowDownRight size={18} strokeWidth={1.75} />
+                        ) : (
+                          <ArrowUpRight size={18} strokeWidth={1.75} />
+                        )}
                       </div>
-                      <div>
-                        <p className="font-bold text-gray-900 capitalize text-base">
-                          {tx.source.replace(/_/g, " ").toLowerCase()}
+                      <div className="min-w-0">
+                        <p className="font-medium text-[#18221D] text-[14.5px] truncate">
+                          {formatLabel(tx.source)}
                         </p>
-                        <p className="text-sm text-gray-500 mt-0.5">
-                          {new Date(tx.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} at {new Date(tx.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                        <p className="text-[12.5px] text-[#66736B]">
+                          {formatDateTime(tx.createdAt)}
                         </p>
                       </div>
                     </div>
-                    <div className="text-right">
-                      <div className={`font-black text-lg ${tx.type === "CREDIT" ? "text-emerald-600" : "text-gray-900"}`}>
-                        {tx.type === "CREDIT" ? "+" : "-"}₹{tx.amount}
+                    <div className="text-right shrink-0 flex flex-col items-end gap-1">
+                      <div
+                        className={`font-heading font-semibold text-[15.5px] tabular-nums ${
+                          tx.type === "CREDIT"
+                            ? "text-[#1B4332]"
+                            : "text-[#18221D]"
+                        }`}
+                      >
+                        {formatCurrency(tx.amount, {
+                          showSign: tx.type === "CREDIT" ? "CREDIT" : "DEBIT",
+                        })}
                       </div>
-                      <div className="text-xs font-bold text-gray-400 mt-1 uppercase tracking-wider">
-                        {tx.status}
-                      </div>
+                      <StatusBadge status={tx.status} showIcon={false} />
                     </div>
                   </div>
                 ))}

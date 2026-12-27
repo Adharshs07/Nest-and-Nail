@@ -26,7 +26,6 @@ export interface DataTableProps<T = unknown> {
   actions?: React.ReactNode;
   searchPlaceholder?: string;
   isLoading?: boolean;
-  // New props for remote data
   searchValue?: string;
   onSearchChange?: (value: string) => void;
   page?: number;
@@ -45,7 +44,7 @@ const DataTable = <T,>({
   onRowClick,
   title,
   actions,
-  searchPlaceholder = "Search...",
+  searchPlaceholder = "Search records...",
   isLoading = false,
   searchValue,
   onSearchChange,
@@ -58,7 +57,6 @@ const DataTable = <T,>({
   onFilterClick,
   total,
 }: DataTableProps<T>) => {
-  // Use internal state if no controlled props provided
   const [internalSearch, setInternalSearch] = React.useState("");
   const isControlled = onSearchChange !== undefined;
   const currentSearch = isControlled ? searchValue : internalSearch;
@@ -84,9 +82,8 @@ const DataTable = <T,>({
   };
 
   const renderPagination = () => {
-    const pages = [];
-    // Always show first, last, current, and neighbors
-    const range = 2; // Neighbors on each side
+    const pages: (number | "...")[] = [];
+    const range = 2;
 
     for (let i = 1; i <= totalPages; i++) {
       if (
@@ -103,13 +100,16 @@ const DataTable = <T,>({
       }
     }
 
-    // Deduplicate ellipses
-    const uniquePages = pages.filter((val, index, arr) => val !== "..." || arr[index - 1] !== "...");
+    const uniquePages = pages.filter(
+      (val, index, arr) => val !== "..." || arr[index - 1] !== "..."
+    );
 
     return uniquePages.map((p, idx) => {
       if (p === "...") {
         return (
-          <span key={`ellipsis-${idx}`} className="text-gray-300 px-2">...</span>
+          <span key={`ellipsis-${idx}`} className="text-[#66736B] px-1.5">
+            …
+          </span>
         );
       }
 
@@ -119,12 +119,14 @@ const DataTable = <T,>({
       return (
         <button
           key={pageNum}
+          type="button"
           onClick={() => onPageChange?.(pageNum)}
           disabled={!onPageChange}
-          className={`w-8 h-8 flex items-center justify-center rounded-lg shadow-sm font-bold transition-all ${isActive
-              ? "bg-[#1B4332] text-white"
-              : "hover:bg-gray-50 text-gray-600 font-medium"
-            }`}
+          className={`w-8 h-8 flex items-center justify-center rounded-lg text-[13px] font-medium tabular-nums transition-colors cursor-pointer ${
+            isActive
+              ? "bg-[#0F291E] text-white"
+              : "hover:bg-[#E8EFE9]/70 text-[#18221D]"
+          }`}
         >
           {pageNum}
         </button>
@@ -133,73 +135,74 @@ const DataTable = <T,>({
   };
 
   return (
-    <div className="bg-white rounded-[2rem] shadow-sm border border-gray-100 flex flex-col h-full overflow-hidden relative">
-      {/* Decorative gradient top bar */}
-      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#1B4332] via-[#40916C] to-[#1B4332] opacity-50" />
-
+    <div className="bg-white rounded-2xl border border-[#E3E7E2] shadow-[0_1px_2px_rgba(15,41,30,0.03)] flex flex-col h-full overflow-hidden">
       {/* Header Toolbar */}
-      <div className="p-6 md:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white z-10 sticky top-0">
-        <div>
+      <div className="px-5 py-4 sm:px-6 sm:py-5 border-b border-[#E3E7E2] flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white">
+        <div className="min-w-0">
           {title && (
-            <h3 className="font-black text-[#1B4332] text-2xl tracking-tight">
+            <h3 className="font-heading font-semibold text-[#0F291E] text-[19px] tracking-[-0.015em]">
               {title}
             </h3>
           )}
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
-          {/* Search Bar */}
-          <div className="relative flex-1 sm:w-72 group">
-            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-              <Search className="h-5 w-5 text-gray-400 group-focus-within:text-[#1B4332] transition-colors" />
-            </div>
+        <div className="flex flex-col sm:flex-row gap-2.5 w-full md:w-auto">
+          <div className="relative flex-1 sm:w-68 group">
+            <Search
+              className="h-4 w-4 text-[#66736B] group-focus-within:text-[#0F291E] transition-colors absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              strokeWidth={1.75}
+            />
             <input
               type="text"
               value={currentSearch || ""}
               onChange={handleSearch}
               placeholder={searchPlaceholder}
-              className="w-full pl-11 pr-4 py-3 text-sm rounded-xl border border-gray-100 bg-gray-50/50 text-gray-700 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#1B4332]/10 focus:border-[#1B4332]/20 focus:bg-white transition-all shadow-sm"
+              className="w-full h-10 pl-10 pr-3.5 text-[14px] rounded-[10px] border border-[#E3E7E2] bg-[#F8F7F4]/60 text-[#18221D] placeholder:text-[#8E9A92] focus:outline-none focus:bg-white focus:border-[#2D6A4F] focus:ring-[3px] focus:ring-[#2D6A4F]/12 transition-all"
             />
           </div>
 
-          {/* Filter Button */}
           {onFilterClick && (
             <button
+              type="button"
               onClick={onFilterClick}
-              className="p-3 bg-white border border-gray-100 rounded-xl hover:bg-gray-50 text-gray-500 hover:text-[#1B4332] transition-colors shadow-sm active:scale-95"
+              aria-label="Filter table"
+              className="h-10 px-3 bg-white border border-[#E3E7E2] rounded-[10px] hover:bg-[#E8EFE9]/60 text-[#66736B] hover:text-[#0F291E] transition-colors inline-flex items-center justify-center cursor-pointer"
             >
-              <Filter size={20} />
+              <Filter size={16} strokeWidth={1.75} />
             </button>
           )}
 
-          {/* Extra Actions */}
           {actions}
         </div>
       </div>
 
       {/* Table Content */}
-      <div className="overflow-x-auto flex-1 px-4 md:px-8 pb-4">
+      <div className="overflow-x-auto flex-1">
         <table className="w-full text-left border-collapse">
-          <thead>
-            <tr className="border-b border-gray-100">
+          <thead className="sticky top-0 z-10 bg-[#F8F7F4] border-b border-[#E3E7E2]">
+            <tr>
               {columns.map((col, idx) => (
                 <th
                   key={idx}
-                  className={`px-6 py-5 text-xs font-bold text-gray-400 uppercase tracking-wider first:pl-2 ${col.className || ""
-                    }`}
+                  className={`px-5 py-3.5 text-[12px] font-medium text-[#66736B] whitespace-nowrap ${
+                    col.className || ""
+                  }`}
                 >
                   <div
                     onClick={() => handleSort(col)}
-                    className={`flex items-center gap-2 group ${col.sortable ? "cursor-pointer hover:text-gray-600" : ""}`}
+                    className={`flex items-center gap-1.5 group ${
+                      col.sortable ? "cursor-pointer hover:text-[#0F291E]" : ""
+                    }`}
                   >
                     {col.header}
                     {col.sortable && (
                       <ArrowUpDown
                         size={12}
-                        className={`transition-all ${sortBy === (col.sortKey || col.accessorKey)
-                          ? "opacity-100 text-[#1B4332] scale-110"
-                          : "opacity-0 group-hover:opacity-40"
-                          } ${sortBy === (col.sortKey || col.accessorKey) && sortOrder === "desc" ? "rotate-180" : ""}`}
+                        className={`transition-all ${
+                          sortBy === (col.sortKey || col.accessorKey)
+                            ? "opacity-100 text-[#0F291E]"
+                            : "opacity-0 group-hover:opacity-50"
+                        }`}
                       />
                     )}
                   </div>
@@ -207,44 +210,41 @@ const DataTable = <T,>({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-50">
+          <tbody className="divide-y divide-[#E3E7E2]/70">
             {isLoading ? (
-              // Loading Skeleton
               [...Array(6)].map((_, i) => (
                 <tr key={i} className="animate-pulse">
                   {columns.map((_, j) => (
-                    <td key={j} className="px-6 py-6">
-                      <div className="h-2.5 bg-gray-100 rounded-full w-2/3 mb-2"></div>
+                    <td key={j} className="px-5 py-4">
+                      <div className="h-3.5 bg-[#E8EFE9]/80 rounded w-3/4 mb-1.5" />
                       {j === 0 && (
-                        <div className="h-2 bg-gray-50 rounded-full w-1/2"></div>
+                        <div className="h-2.5 bg-[#F1F2EE] rounded w-1/2" />
                       )}
                     </td>
                   ))}
                 </tr>
               ))
             ) : data && data.length > 0 ? (
-              // Data Rows
               data.map((row: T, rowIndex: number) => (
                 <tr
-                  key={(row as { id?: string | number }).id || (row as { user_id?: string | number }).user_id || rowIndex}
+                  key={
+                    (row as { id?: string | number }).id ||
+                    (row as { user_id?: string | number }).user_id ||
+                    (row as { serviceId?: string }).serviceId ||
+                    rowIndex
+                  }
                   onClick={(e) => {
-                    // Prevent row click if clicking on action menu or interactive elements
                     if (
-                      (e.target as HTMLElement).closest(
-                        ".action-menu-trigger"
-                      ) ||
+                      (e.target as HTMLElement).closest(".action-menu-trigger") ||
                       (e.target as HTMLElement).closest("button") ||
                       (e.target as HTMLElement).closest("a")
                     )
                       return;
-                    if (onRowClick) {
-                      onRowClick(row);
-                    }
+                    onRowClick?.(row);
                   }}
-                  className={`group transition-all duration-200 hover:bg-emerald-50/30 ${onRowClick
-                      ? "cursor-pointer hover:transform hover:scale-[1.01]"
-                      : ""
-                    }`}
+                  className={`transition-colors duration-150 hover:bg-[#E8EFE9]/40 ${
+                    onRowClick ? "cursor-pointer" : ""
+                  }`}
                 >
                   {columns.map((col, colIndex) => {
                     const value =
@@ -255,27 +255,29 @@ const DataTable = <T,>({
                     return (
                       <td
                         key={colIndex}
-                        className={`px-6 py-5 text-sm text-gray-600 first:pl-2 first:rounded-l-2xl last:rounded-r-2xl ${col.className || ""
-                          }`}
+                        className={`px-5 py-4 text-[14px] text-[#18221D] align-middle ${
+                          col.className || ""
+                        }`}
                       >
-                        {col.cell ? col.cell(row) : (value as React.ReactNode) ?? "—"}
+                        {col.cell
+                          ? col.cell(row)
+                          : ((value as React.ReactNode) ?? "—")}
                       </td>
                     );
                   })}
                 </tr>
               ))
             ) : (
-              // Empty State
               <tr>
-                <td colSpan={columns.length} className="px-6 py-24 text-center">
+                <td colSpan={columns.length} className="px-6 py-16 text-center">
                   <div className="flex flex-col items-center justify-center">
-                    <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mb-4">
-                      <Search className="text-gray-300 w-8 h-8" />
+                    <div className="w-12 h-12 bg-[#E8EFE9] rounded-xl flex items-center justify-center mb-3 text-[#0F291E]">
+                      <Search className="w-5 h-5" strokeWidth={1.75} />
                     </div>
-                    <h4 className="text-gray-900 font-bold mb-1">
+                    <h4 className="font-heading text-[16px] font-semibold text-[#0F291E] mb-1">
                       No records found
                     </h4>
-                    <p className="text-gray-500 text-sm">
+                    <p className="text-[#66736B] text-[13.5px]">
                       Try adjusting your search or filters.
                     </p>
                   </div>
@@ -287,33 +289,35 @@ const DataTable = <T,>({
       </div>
 
       {/* Footer Pagination */}
-      <div className="p-6 md:p-8 flex items-center justify-between text-xs text-gray-500 bg-white border-t border-gray-50">
+      <div className="px-5 py-3.5 sm:px-6 flex flex-wrap items-center justify-between gap-3 text-[13px] text-[#66736B] bg-[#F8F7F4]/50 border-t border-[#E3E7E2]">
         <div className="flex items-center gap-2">
-          <span className="font-medium bg-gray-100 px-2 py-1 rounded text-gray-600">
-            {total !== undefined ? total : (data ? data.length : 0)}
+          <span className="font-medium text-[#0F291E] tabular-nums">
+            {total !== undefined ? total : data ? data.length : 0}
           </span>
-          <span>records {total !== undefined ? "total" : "showing"}</span>
+          <span>{total !== undefined ? "total records" : "showing"}</span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <button
+            type="button"
             onClick={() => onPageChange?.(page - 1)}
             disabled={page <= 1 || !onPageChange}
-            className="w-8 h-8 flex items-center justify-center border border-gray-100 rounded-lg hover:bg-gray-50 hover:border-gray-200 disabled:opacity-50 disabled:hover:bg-white transition-colors text-gray-600"
+            aria-label="Previous page"
+            className="w-8 h-8 flex items-center justify-center border border-[#E3E7E2] bg-white rounded-lg hover:bg-[#E8EFE9]/60 disabled:opacity-40 transition-colors text-[#18221D] cursor-pointer"
           >
-            <ChevronLeft size={16} />
+            <ChevronLeft size={15} strokeWidth={1.75} />
           </button>
 
-          <div className="flex items-center gap-1 mx-2">
-            {renderPagination()}
-          </div>
+          <div className="flex items-center gap-1">{renderPagination()}</div>
 
           <button
+            type="button"
             onClick={() => onPageChange?.(page + 1)}
             disabled={page >= totalPages || !onPageChange}
-            className="w-8 h-8 flex items-center justify-center border border-gray-100 rounded-lg hover:bg-gray-50 hover:border-gray-200 disabled:opacity-50 disabled:hover:bg-white transition-colors text-gray-600"
+            aria-label="Next page"
+            className="w-8 h-8 flex items-center justify-center border border-[#E3E7E2] bg-white rounded-lg hover:bg-[#E8EFE9]/60 disabled:opacity-40 transition-colors text-[#18221D] cursor-pointer"
           >
-            <ChevronRight size={16} />
+            <ChevronRight size={15} strokeWidth={1.75} />
           </button>
         </div>
       </div>

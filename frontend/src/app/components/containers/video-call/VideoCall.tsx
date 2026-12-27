@@ -3,32 +3,53 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import io, { Socket } from "socket.io-client";
 import { createPortal } from "react-dom";
-import { Mic, MicOff, Video as VideoIcon, VideoOff, LogOut, Loader2, Users, AlertCircle } from "lucide-react";
+import {
+  Mic,
+  MicOff,
+  Video as VideoIcon,
+  VideoOff,
+  PhoneOff,
+  Loader2,
+  AlertCircle,
+  Maximize2,
+  Minimize2,
+  Clock,
+} from "lucide-react";
+import { BrandLogo } from "@/app/components/shared/BrandLogo";
+import { WorkerAvatar } from "@/app/components/shared/WorkerAvatar";
+import { formatCallDuration } from "@/lib/format";
 
-export default function VideoCall({ 
-  roomId, 
-  role, 
-  workerName, 
+export default function VideoCall({
+  roomId,
+  role,
+  workerName,
   clientName,
+  workerAvatar,
+  clientAvatar,
   onJoin,
-  onLeave
-}: { 
-  roomId: string; 
-  role: string; 
-  workerName?: string; 
+  onLeave,
+}: {
+  roomId: string;
+  role: string;
+  workerName?: string;
   clientName?: string;
+  workerAvatar?: string | null;
+  clientAvatar?: string | null;
   onJoin?: (roomId: string) => Promise<unknown>;
   onLeave?: (roomId: string) => Promise<unknown>;
 }) {
-  const myName = role === "WORKER" ? (workerName || "Worker") : (clientName || "Client");
-  const otherName = role === "WORKER" ? (clientName || "Client") : (workerName || "Worker");
+  const isWorker = role === "WORKER";
+  const myName = isWorker ? workerName || "Worker" : clientName || "Client";
+  const otherName = isWorker ? clientName || "Client" : workerName || "Worker";
+  const otherAvatar = isWorker ? clientAvatar : workerAvatar;
+  const myAvatar = isWorker ? workerAvatar : clientAvatar;
+
+  const containerRef = useRef<HTMLDivElement>(null);
   const localVideo = useRef<HTMLVideoElement>(null);
   const remoteVideo = useRef<HTMLVideoElement>(null);
   const pcRef = useRef<RTCPeerConnection | null>(null);
   const socketRef = useRef<Socket | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
-
-  // Buffer ICE candidates that arrive before remoteDescription is set
   const pendingCandidates = useRef<RTCIceCandidateInit[]>([]);
 
   const onJoinRef = useRef(onJoin);
@@ -39,14 +60,37 @@ export default function VideoCall({
   const [mounted, setMounted] = useState(false);
   const [isMicOn, setIsMicOn] = useState(true);
   const [isVideoOn, setIsVideoOn] = useState(true);
-  const [connectionState, setConnectionState] = useState<"connecting" | "waiting" | "connected" | "duplicate">("connecting");
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [mediaError, setMediaError] = useState<string | null>(null);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [connectionState, setConnectionState] = useState<
+    "connecting" | "waiting" | "connected" | "duplicate"
+  >("connecting");
   const [showLeaveModal, setShowLeaveModal] = useState(false);
 
-  // Flush any ICE candidates buffered before remoteDescription was ready
+  // Elapsed timer runs while connected
+  useEffect(() => {
+    if (connectionState !== "connected") return;
+    const interval = setInterval(() => {
+      setElapsedSeconds((prev) => prev + 1);
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [connectionState]);
+
+  // Listen for fullscreen changes
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", onFsChange);
+    return () => document.removeEventListener("fullscreenchange", onFsChange);
+  }, []);
+
   const flushPendingCandidates = async (pc: RTCPeerConnection) => {
-    console.log(`[ICE] Flushing ${pendingCandidates.current.length} buffered candidates`);
     for (const c of pendingCandidates.current) {
-      try { await pc.addIceCandidate(new RTCIceCandidate(c)); } catch (e) { console.warn("ICE flush error:", e); }
+      try {
+        await pc.addIceCandidate(new RTCIceCandidate(c));
+      } catch (e) {
+        console.warn("ICE flush error:", e);
+      }
     }
     pendingCandidates.current = [];
   };
@@ -57,62 +101,62 @@ export default function VideoCall({
     vid.play().catch((e) => console.warn("Remote video play() failed:", e));
   }, []);
 
-  const createPeerConnection = useCallback((socket: Socket): RTCPeerConnection => {
-    const pc = new RTCPeerConnection({
-      iceServers: [
-        { urls: "stun:stun.l.google.com:19302" },
-        { urls: "stun:stun1.l.google.com:19302" },
-        { urls: "stun:stun2.l.google.com:19302" },
-      ],
-    });
+  const createPeerConnection = useCallback(
+    (socket: Socket): RTCPeerConnection => {
+      const pc = new RTCPeerConnection({
+        iceServers: [
+          { urls: "stun:stun.l.google.com:19302" },
+          { urls: "stun:stun1.l.google.com:19302" },
+          { urls: "stun:stun2.l.google.com:19302" },
+        ],
+      });
 
-    // Add all local tracks
-    localStreamRef.current?.getTracks().forEach((track) => {
-      pc.addTrack(track, localStreamRef.current!);
-    });
+      localStreamRef.current?.getTracks().forEach((track) => {
+        pc.addTrack(track, localStreamRef.current!);
+      });
 
-    pc.ontrack = (event) => {
-      console.log("[ontrack] track received, kind:", event.track.kind);
-      const stream = event.streams[0];
-      if (remoteVideo.current && stream) {
-        remoteVideo.current.srcObject = stream;
-        playRemoteVideo();
-        setConnectionState("connected");
-      }
-
-      // Some browsers start tracks muted — unmute triggers when media actually flows
-      event.track.onunmute = () => {
-        console.log("[ontrack] track unmuted:", event.track.kind);
-        if (remoteVideo.current) {
+      pc.ontrack = (event) => {
+        const stream = event.streams[0];
+        if (remoteVideo.current && stream) {
+          remoteVideo.current.srcObject = stream;
           playRemoteVideo();
           setConnectionState("connected");
         }
+
+        event.track.onunmute = () => {
+          if (remoteVideo.current) {
+            playRemoteVideo();
+            setConnectionState("connected");
+          }
+        };
       };
-    };
 
-    pc.onicecandidate = (event) => {
-      if (event.candidate) {
-        socket.emit("ice-candidate", { roomId, candidate: event.candidate });
-      }
-    };
+      pc.onicecandidate = (event) => {
+        if (event.candidate) {
+          socket.emit("ice-candidate", { roomId, candidate: event.candidate });
+        }
+      };
 
-    pc.oniceconnectionstatechange = () => {
-      console.log("[ICE] state:", pc.iceConnectionState);
-      if (pc.iceConnectionState === "connected" || pc.iceConnectionState === "completed") {
-        setConnectionState("connected");
-        playRemoteVideo();
-      } else if (pc.iceConnectionState === "disconnected" || pc.iceConnectionState === "failed") {
-        setConnectionState("waiting");
-        if (remoteVideo.current) remoteVideo.current.srcObject = null;
-      }
-    };
+      pc.oniceconnectionstatechange = () => {
+        if (
+          pc.iceConnectionState === "connected" ||
+          pc.iceConnectionState === "completed"
+        ) {
+          setConnectionState("connected");
+          playRemoteVideo();
+        } else if (
+          pc.iceConnectionState === "disconnected" ||
+          pc.iceConnectionState === "failed"
+        ) {
+          setConnectionState("waiting");
+          if (remoteVideo.current) remoteVideo.current.srcObject = null;
+        }
+      };
 
-    pc.onconnectionstatechange = () => {
-      console.log("[RTC] connectionState:", pc.connectionState);
-    };
-
-    return pc;
-  }, [roomId, playRemoteVideo]);
+      return pc;
+    },
+    [roomId, playRemoteVideo]
+  );
 
   useEffect(() => {
     setMounted(true);
@@ -138,19 +182,15 @@ export default function VideoCall({
 
     const start = async () => {
       try {
-        // 1. Get media first
-        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: true,
+          audio: true,
+        });
         localStreamRef.current = stream;
         if (localVideo.current) localVideo.current.srcObject = stream;
 
-        // 2. Register ALL socket listeners before joining
-        socket.on("waiting", () => {
-          setConnectionState("waiting");
-        });
-
-        socket.on("waiting-for-offer", () => {
-          setConnectionState("waiting");
-        });
+        socket.on("waiting", () => setConnectionState("waiting"));
+        socket.on("waiting-for-offer", () => setConnectionState("waiting"));
 
         socket.on("duplicate-tab", () => {
           setConnectionState("duplicate");
@@ -159,14 +199,15 @@ export default function VideoCall({
           socket.disconnect();
         });
 
-        // First user creates offer when second user joins
         socket.on("start-call", async () => {
-          console.log("[socket] start-call → creating offer as initiator");
           try {
             pendingCandidates.current = [];
             const pc = createPeerConnection(socket);
             pcRef.current = pc;
-            const offer = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: true });
+            const offer = await pc.createOffer({
+              offerToReceiveAudio: true,
+              offerToReceiveVideo: true,
+            });
             await pc.setLocalDescription(offer);
             socket.emit("offer", { roomId, offer });
           } catch (err) {
@@ -174,15 +215,12 @@ export default function VideoCall({
           }
         });
 
-        // Second user receives offer, creates answer
         socket.on("offer", async (offer: RTCSessionDescriptionInit) => {
-          console.log("[socket] received offer → creating answer");
           try {
             pendingCandidates.current = [];
             const pc = createPeerConnection(socket);
             pcRef.current = pc;
             await pc.setRemoteDescription(new RTCSessionDescription(offer));
-            // Flush any ICE candidates that arrived while we were setting up
             await flushPendingCandidates(pc);
             const answer = await pc.createAnswer();
             await pc.setLocalDescription(answer);
@@ -192,14 +230,11 @@ export default function VideoCall({
           }
         });
 
-        // Initiator receives answer
         socket.on("answer", async (answer: RTCSessionDescriptionInit) => {
-          console.log("[socket] received answer");
           try {
             const pc = pcRef.current;
             if (pc && pc.signalingState !== "stable") {
               await pc.setRemoteDescription(new RTCSessionDescription(answer));
-              // Flush buffered ICE candidates now that remoteDescription is set
               await flushPendingCandidates(pc);
             }
           } catch (err) {
@@ -207,22 +242,21 @@ export default function VideoCall({
           }
         });
 
-        // Trickle ICE candidates with buffering for timing safety
         socket.on("ice-candidate", async (candidate: RTCIceCandidateInit) => {
           const pc = pcRef.current;
           if (!pc) return;
           if (pc.remoteDescription && pc.remoteDescription.type) {
-            try { await pc.addIceCandidate(new RTCIceCandidate(candidate)); }
-            catch (e) { console.warn("addIceCandidate error:", e); }
+            try {
+              await pc.addIceCandidate(new RTCIceCandidate(candidate));
+            } catch (e) {
+              console.warn("addIceCandidate error:", e);
+            }
           } else {
-            // remoteDescription not set yet — buffer and apply later
-            console.log("[ICE] buffering candidate (remoteDescription not ready)");
             pendingCandidates.current.push(candidate);
           }
         });
 
         socket.on("user-left", () => {
-          console.log("[socket] user-left");
           setConnectionState("waiting");
           if (remoteVideo.current) remoteVideo.current.srcObject = null;
           pcRef.current?.close();
@@ -230,16 +264,20 @@ export default function VideoCall({
           pendingCandidates.current = [];
         });
 
-        // When the other participant joins the room, mark as connected immediately
         socket.on("user-joined-ring", () => {
           setConnectionState("connected");
         });
 
-        // 3. Join room AFTER all listeners are in place
-        socket.emit("join-room", { roomId, userId: `${role}-${socket.id}`, role });
-
+        socket.emit("join-room", {
+          roomId,
+          userId: `${role}-${socket.id}`,
+          role,
+        });
       } catch (err) {
         console.error("Error accessing media devices:", err);
+        setMediaError(
+          "Camera or microphone permission was denied. Please enable access in your browser settings and reload."
+        );
       }
     };
 
@@ -251,7 +289,7 @@ export default function VideoCall({
       socket.emit("leave-room", { roomId, userId: role });
       socket.disconnect();
     };
-  }, [roomId, role, createPeerConnection, onJoinRef]);
+  }, [roomId, role, createPeerConnection]);
 
   const onBeforeUnload = useCallback((e: BeforeUnloadEvent) => {
     e.preventDefault();
@@ -277,12 +315,30 @@ export default function VideoCall({
 
   const toggleMic = () => {
     const track = localStreamRef.current?.getAudioTracks()[0];
-    if (track) { track.enabled = !track.enabled; setIsMicOn(track.enabled); }
+    if (track) {
+      track.enabled = !track.enabled;
+      setIsMicOn(track.enabled);
+    }
   };
 
   const toggleVideo = () => {
     const track = localStreamRef.current?.getVideoTracks()[0];
-    if (track) { track.enabled = !track.enabled; setIsVideoOn(track.enabled); }
+    if (track) {
+      track.enabled = !track.enabled;
+      setIsVideoOn(track.enabled);
+    }
+  };
+
+  const toggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement && containerRef.current) {
+        await containerRef.current.requestFullscreen();
+      } else if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // Ignore fullscreen denial on restricted browsers
+    }
   };
 
   const executeLeave = async () => {
@@ -296,50 +352,45 @@ export default function VideoCall({
       }
     }
 
-    // 1. Null out video srcObjects first — this signals the browser to release the camera/mic indicator
     if (localVideo.current) localVideo.current.srcObject = null;
     if (remoteVideo.current) remoteVideo.current.srcObject = null;
 
-    // 2. Stop every media track (kills the camera/mic hardware access)
-    localStreamRef.current?.getTracks().forEach((t) => {
-      t.stop();
-    });
+    localStreamRef.current?.getTracks().forEach((t) => t.stop());
     localStreamRef.current = null;
 
-    // 3. Close WebRTC peer connection
     pcRef.current?.close();
     pcRef.current = null;
 
-    // 4. Notify the other participant and disconnect socket
     socketRef.current?.emit("leave-room", { roomId, userId: role });
     socketRef.current?.disconnect();
 
-    // 5. Hard redirect back to the meeting detail page so user can re-join or end the meeting
     window.location.href = `/${role.toLowerCase()}/meetings/${roomId}`;
-  };
-
-  const leaveRoom = () => {
-    setShowLeaveModal(true);
   };
 
   if (!mounted) return null;
 
   if (connectionState === "duplicate") {
     return createPortal(
-      <div className="fixed inset-0 bg-slate-900 z-[9999] flex flex-col items-center justify-center p-4">
-        <div className="bg-slate-800 border border-slate-700 rounded-3xl p-8 max-w-md w-full shadow-2xl flex flex-col items-center text-center">
-          <div className="w-16 h-16 bg-rose-500/10 rounded-full flex items-center justify-center mb-6">
-            <AlertCircle className="w-8 h-8 text-rose-500" />
+      <div className="fixed inset-0 bg-[#101714] z-[9999] flex flex-col items-center justify-center p-4">
+        <div className="bg-[#18231E] border border-white/10 rounded-2xl p-8 max-w-md w-full shadow-2xl flex flex-col items-center text-center">
+          <div className="w-14 h-14 bg-[#DC3545]/15 border border-[#DC3545]/30 rounded-2xl flex items-center justify-center mb-5">
+            <AlertCircle className="w-7 h-7 text-[#DC3545]" strokeWidth={1.75} />
           </div>
-          <h3 className="text-2xl font-bold text-white mb-2">Already Joined</h3>
-          <p className="text-slate-300 mb-8">
-            You are already in this meeting from another tab or device. Please close this tab and return to your active session.
+          <h3 className="font-heading text-[22px] font-semibold text-white mb-2">
+            Session already active
+          </h3>
+          <p className="text-[14px] text-[#B7C5BD] leading-relaxed mb-7">
+            You are already connected to this meeting from another tab or
+            device. Close this tab or return to your active session.
           </p>
           <button
-            onClick={() => window.location.href = `/${role.toLowerCase()}/meetings/${roomId}`}
-            className="w-full py-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-semibold transition-colors"
+            type="button"
+            onClick={() =>
+              (window.location.href = `/${role.toLowerCase()}/meetings/${roomId}`)
+            }
+            className="w-full h-11 rounded-[10px] bg-[#24332C] hover:bg-[#2E4138] border border-white/10 text-white text-[14px] font-medium transition-colors cursor-pointer"
           >
-            Go Back
+            Back to meeting details
           </button>
         </div>
       </div>,
@@ -348,111 +399,261 @@ export default function VideoCall({
   }
 
   return createPortal(
-    <div className="fixed inset-0 bg-slate-900 z-[9999] flex flex-col items-center justify-center p-4">
-
-      {/* Status Header */}
-      <div className="absolute top-6 left-6 z-10">
-        <div className="bg-white/10 backdrop-blur-md border border-white/20 text-white px-4 py-2 rounded-full flex items-center gap-2 drop-shadow-md">
-          {connectionState === "connecting" && <Loader2 className="w-4 h-4 animate-spin text-slate-400" />}
-          {connectionState === "waiting"    && <Loader2 className="w-4 h-4 animate-spin text-amber-400" />}
-          {connectionState === "connected"  && <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />}
-          <span className="text-sm font-semibold tracking-wide">
-            {connectionState === "connecting" && "Connecting..."}
-            {connectionState === "waiting"    && "Waiting for the other participant to join..."}
-            {connectionState === "connected"  && "Connection Established"}
-          </span>
+    <div
+      ref={containerRef}
+      className="fixed inset-0 bg-[#101714] text-white z-[9999] flex flex-col overflow-hidden"
+    >
+      {/* Top Navigation Bar */}
+      <header className="flex items-center justify-between gap-4 px-4 sm:px-6 h-16 border-b border-white/8 bg-[#101714]/95 shrink-0">
+        <div className="flex items-center gap-3 min-w-0">
+          <BrandLogo variant="light" size="sm" showWordmark={false} framed />
+          <div className="min-w-0">
+            <p className="font-heading text-[14.5px] font-semibold text-white truncate">
+              Consultation with {otherName}
+            </p>
+            <p className="text-[12px] text-[#B7C5BD] truncate">
+              Nest &amp; Nail · Room #{roomId.slice(-6).toUpperCase()}
+            </p>
+          </div>
         </div>
-      </div>
 
-      {/* Main Video Area */}
-      <div className="relative w-full max-w-6xl h-[75vh] flex gap-4 mt-16 justify-center px-4 overflow-hidden">
-
-        {/* Remote Video — always in DOM so srcObject persists across re-renders */}
-        <div className={`relative bg-slate-800 rounded-3xl overflow-hidden border border-slate-700 shadow-2xl transition-all duration-500 flex-1 flex flex-col items-center justify-center ${
-          connectionState === "connected" ? "ring-2 ring-emerald-500/30" : ""
-        }`}>
-          {connectionState !== "connected" && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-400 gap-4 z-10">
-              <div className="w-20 h-20 bg-slate-800/60 rounded-full flex items-center justify-center">
-                <Users className="w-10 h-10 text-slate-500" />
-              </div>
-              <p className="text-lg font-medium animate-pulse">
-                Waiting for {otherName}...
-              </p>
+        <div className="flex items-center gap-2.5 shrink-0">
+          {/* Duration timer */}
+          {connectionState === "connected" && (
+            <div className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#18231E] border border-white/10 text-[12.5px] font-medium text-white tabular-nums">
+              <Clock className="w-3.5 h-3.5 text-[#B89B72]" strokeWidth={1.75} />
+              <span>{formatCallDuration(elapsedSeconds)}</span>
             </div>
           )}
-          {/* Video is always rendered — opacity controlled so srcObject is never lost */}
+
+          {/* Connection status pill */}
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#18231E] border border-white/10 text-[12.5px] font-medium">
+            {connectionState === "connecting" && (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#B7C5BD]" />
+                <span className="text-[#B7C5BD] hidden sm:inline">Connecting...</span>
+              </>
+            )}
+            {connectionState === "waiting" && (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#B89B72]" />
+                <span className="text-[#B7C5BD] hidden sm:inline">Waiting...</span>
+              </>
+            )}
+            {connectionState === "connected" && (
+              <>
+                <span className="w-2 h-2 rounded-full bg-[#2D6A4F] ring-2 ring-[#2D6A4F]/40" />
+                <span className="text-white hidden sm:inline">Connected</span>
+              </>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Permission Error Banner */}
+      {mediaError && (
+        <div className="bg-[#DC3545]/15 border-b border-[#DC3545]/30 px-4 py-2.5 text-center text-[13px] text-white flex items-center justify-center gap-2">
+          <AlertCircle className="w-4 h-4 text-[#FF8A95] shrink-0" />
+          <span>{mediaError}</span>
+        </div>
+      )}
+
+      {/* Main Video Stage */}
+      <main className="relative flex-1 flex items-center justify-center p-3 sm:p-5 min-h-0">
+        {/* Remote Video Tile — kept mounted so srcObject is never lost */}
+        <div
+          className={`relative w-full h-full max-w-6xl bg-[#18231E] rounded-2xl overflow-hidden border transition-colors ${
+            connectionState === "connected"
+              ? "border-[#2D6A4F]/40"
+              : "border-white/8"
+          }`}
+        >
+          {/* Waiting Screen Overlay */}
+          {connectionState !== "connected" && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-6 text-center z-10">
+              <div className="relative">
+                <WorkerAvatar
+                  profileImageUrl={otherAvatar}
+                  name={otherName}
+                  size="2xl"
+                  shape="circle"
+                  className="ring-4 ring-white/10"
+                />
+                <span className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#18231E] flex items-center justify-center">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#B89B72]" />
+                </span>
+              </div>
+              <div className="space-y-1">
+                <h2 className="font-heading text-[20px] font-semibold text-white">
+                  Waiting for {otherName}
+                </h2>
+                <p className="text-[13.5px] text-[#B7C5BD] max-w-sm">
+                  {connectionState === "connecting"
+                    ? "Setting up your encrypted video room..."
+                    : "They will appear here automatically once they join."}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Always-mounted remote video element */}
           <video
             ref={remoteVideo}
             autoPlay
             playsInline
-            className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ${
+            className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${
               connectionState === "connected" ? "opacity-100" : "opacity-0"
             }`}
           />
-        </div>
 
-        {/* Local Video */}
-        <div className={`overflow-hidden border-2 shadow-2xl transition-all duration-500 z-20 bg-slate-800 ${
-          connectionState === "connected"
-            ? "absolute bottom-6 right-6 w-48 h-36 rounded-2xl border-white/20 hover:scale-105 cursor-pointer"
-            : "w-72 rounded-3xl border-slate-700 relative"
-        }`}>
-          <video
-            ref={localVideo}
-            autoPlay
-            muted
-            playsInline
-            className="w-full h-full object-cover -scale-x-100"
-          />
-          <div className="absolute bottom-2 left-2 bg-black/50 backdrop-blur-md px-2 py-0.5 rounded-full text-xs font-semibold text-white">
-            {myName} (You)
+          {/* Remote Participant Label */}
+          {connectionState === "connected" && (
+            <div className="absolute bottom-3 left-3 z-20 inline-flex items-center gap-2 bg-[#101714]/75 backdrop-blur-sm border border-white/10 px-3 py-1.5 rounded-full text-[12.5px] font-medium text-white">
+              <span>{otherName}</span>
+            </div>
+          )}
+
+          {/* Local Self-View PiP */}
+          <div className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-20 w-28 h-36 sm:w-48 sm:h-32 rounded-xl overflow-hidden bg-[#24332C] border border-white/20 shadow-2xl">
+            <video
+              ref={localVideo}
+              autoPlay
+              muted
+              playsInline
+              className={`w-full h-full object-cover -scale-x-100 transition-opacity ${
+                isVideoOn ? "opacity-100" : "opacity-0"
+              }`}
+            />
+
+            {!isVideoOn && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#18231E] gap-1.5">
+                <WorkerAvatar
+                  profileImageUrl={myAvatar}
+                  name={myName}
+                  size="sm"
+                  shape="circle"
+                />
+                <span className="text-[10.5px] text-[#B7C5BD]">Camera off</span>
+              </div>
+            )}
+
+            <div className="absolute bottom-1.5 left-1.5 right-1.5 flex items-center justify-between gap-1">
+              <span className="bg-[#101714]/75 backdrop-blur-sm px-2 py-0.5 rounded-full text-[10.5px] font-medium text-white truncate">
+                {myName} (You)
+              </span>
+              {!isMicOn && (
+                <span
+                  aria-label="Microphone muted"
+                  className="w-5 h-5 rounded-full bg-[#DC3545] flex items-center justify-center shrink-0"
+                >
+                  <MicOff className="w-3 h-3 text-white" />
+                </span>
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      </main>
 
-      {/* Controls Bar */}
-      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-5 bg-white/10 backdrop-blur-lg border border-white/20 p-4 rounded-3xl shadow-2xl z-50">
-        <button onClick={toggleMic} title={isMicOn ? "Mute" : "Unmute"}
-          className={`p-4 rounded-2xl transition-all duration-200 shadow-lg ${isMicOn ? "bg-slate-700/80 hover:bg-slate-600 text-white" : "bg-rose-500 hover:bg-rose-600 text-white"}`}>
-          {isMicOn ? <Mic className="w-6 h-6" /> : <MicOff className="w-6 h-6" />}
-        </button>
+      {/* Bottom Floating Control Bar */}
+      <footer className="pb-5 pt-2 px-4 flex items-center justify-center shrink-0">
+        <div className="flex items-center gap-3 bg-[#18231E] border border-white/10 px-4 py-2.5 rounded-2xl shadow-[0_12px_40px_-10px_rgba(0,0,0,0.6)]">
+          <button
+            type="button"
+            onClick={toggleMic}
+            title={isMicOn ? "Mute microphone" : "Unmute microphone"}
+            aria-label={isMicOn ? "Mute microphone" : "Unmute microphone"}
+            className={`w-12 h-12 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
+              isMicOn
+                ? "bg-[#24332C] hover:bg-[#2F4239] text-white"
+                : "bg-[#DC3545] hover:bg-[#C02C3B] text-white"
+            }`}
+          >
+            {isMicOn ? (
+              <Mic className="w-5 h-5" strokeWidth={1.75} />
+            ) : (
+              <MicOff className="w-5 h-5" strokeWidth={1.75} />
+            )}
+          </button>
 
-        <button onClick={leaveRoom} title="Leave Room"
-          className="px-8 py-4 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-95 transition-all duration-200 shadow-lg shadow-amber-500/20 text-white font-bold flex items-center gap-2">
-          <LogOut className="w-6 h-6" />
-          <span>Leave Room</span>
-        </button>
+          <button
+            type="button"
+            onClick={toggleVideo}
+            title={isVideoOn ? "Turn off camera" : "Turn on camera"}
+            aria-label={isVideoOn ? "Turn off camera" : "Turn on camera"}
+            className={`w-12 h-12 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
+              isVideoOn
+                ? "bg-[#24332C] hover:bg-[#2F4239] text-white"
+                : "bg-[#DC3545] hover:bg-[#C02C3B] text-white"
+            }`}
+          >
+            {isVideoOn ? (
+              <VideoIcon className="w-5 h-5" strokeWidth={1.75} />
+            ) : (
+              <VideoOff className="w-5 h-5" strokeWidth={1.75} />
+            )}
+          </button>
 
-        <button onClick={toggleVideo} title={isVideoOn ? "Turn off camera" : "Turn on camera"}
-          className={`p-4 rounded-2xl transition-all duration-200 shadow-lg ${isVideoOn ? "bg-slate-700/80 hover:bg-slate-600 text-white" : "bg-rose-500 hover:bg-rose-600 text-white"}`}>
-          {isVideoOn ? <VideoIcon className="w-6 h-6" /> : <VideoOff className="w-6 h-6" />}
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+            aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+            className="hidden sm:flex w-12 h-12 rounded-xl bg-[#24332C] hover:bg-[#2F4239] text-white items-center justify-center transition-colors cursor-pointer"
+          >
+            {isFullscreen ? (
+              <Minimize2 className="w-5 h-5" strokeWidth={1.75} />
+            ) : (
+              <Maximize2 className="w-5 h-5" strokeWidth={1.75} />
+            )}
+          </button>
 
-      {/* Confirmation Modal */}
+          <div className="w-px h-7 bg-white/10 mx-1" aria-hidden="true" />
+
+          <button
+            type="button"
+            onClick={() => setShowLeaveModal(true)}
+            title="Leave call"
+            aria-label="Leave call"
+            className="h-12 px-5 rounded-xl bg-[#DC3545] hover:bg-[#C02C3B] text-white font-medium text-[14px] inline-flex items-center gap-2 transition-colors cursor-pointer"
+          >
+            <PhoneOff className="w-4 h-4" strokeWidth={2} />
+            <span className="hidden sm:inline">Leave</span>
+          </button>
+        </div>
+      </footer>
+
+      {/* Leave Confirmation Modal */}
       {showLeaveModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[10000] flex items-center justify-center p-4">
-          <div className="bg-slate-800 border border-slate-700 rounded-3xl p-8 max-w-md w-full shadow-2xl flex flex-col items-center text-center animate-in fade-in zoom-in duration-200">
-            <div className="w-16 h-16 bg-rose-500/10 rounded-full flex items-center justify-center mb-6">
-              <LogOut className="w-8 h-8 text-rose-500" />
+        <div
+          className="fixed inset-0 bg-black/65 backdrop-blur-sm z-[10000] flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="bg-[#18231E] border border-white/10 rounded-2xl p-7 max-w-md w-full shadow-2xl text-center">
+            <div className="w-12 h-12 rounded-xl bg-[#DC3545]/15 border border-[#DC3545]/30 flex items-center justify-center mx-auto mb-4">
+              <PhoneOff className="w-5 h-5 text-[#DC3545]" strokeWidth={1.75} />
             </div>
-            <h3 className="text-2xl font-bold text-white mb-2">Leave Meeting?</h3>
-            <p className="text-slate-300 mb-8">
-              Are you sure you want to leave the meeting room? Your camera and microphone will be turned off.
+            <h3 className="font-heading text-[20px] font-semibold text-white mb-2">
+              Leave this video call?
+            </h3>
+            <p className="text-[14px] text-[#B7C5BD] leading-relaxed mb-6">
+              Your camera and microphone will turn off. You can rejoin from the
+              meeting details page while the slot is active.
             </p>
-            <div className="flex w-full gap-4">
+            <div className="flex gap-3">
               <button
+                type="button"
                 onClick={() => setShowLeaveModal(false)}
-                className="flex-1 py-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-semibold transition-colors"
+                className="flex-1 h-11 rounded-[10px] bg-[#24332C] hover:bg-[#2F4239] border border-white/10 text-white text-[14px] font-medium transition-colors cursor-pointer"
               >
-                Cancel
+                Stay in call
               </button>
               <button
+                type="button"
                 onClick={executeLeave}
-                className="flex-1 py-3 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-semibold transition-colors shadow-lg shadow-rose-500/20"
+                className="flex-1 h-11 rounded-[10px] bg-[#DC3545] hover:bg-[#C02C3B] text-white text-[14px] font-medium transition-colors cursor-pointer"
               >
-                Yes, Leave
+                Leave call
               </button>
             </div>
           </div>

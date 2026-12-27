@@ -2,7 +2,10 @@
 
 import React from "react";
 import { Transaction } from "@/shared/types/transactionTypes";
-import { ArrowUpRight, ArrowDownRight, CreditCard, CheckCircle2, Clock, XCircle } from "lucide-react";
+import { ArrowUpRight, ArrowDownRight, CreditCard } from "lucide-react";
+import { StatusBadge } from "@/app/components/shared/StatusBadge";
+import { EmptyState } from "@/app/components/shared/EmptyState";
+import { formatCurrency, formatDateTime, formatLabel } from "@/lib/format";
 
 interface Props {
   transactions: Transaction[];
@@ -11,105 +14,102 @@ interface Props {
   role: "client" | "worker" | "admin";
 }
 
-export default function TransactionsView({ transactions, total, totalPages, role }: Props) {
+export default function TransactionsView({
+  transactions,
+  total,
+  totalPages,
+  role,
+}: Props) {
   const currentPage = 1;
-  // Optional: implement client-side or server-side pagination. For now we will just display what's passed in.
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case "COMPLETED":
-        return <CheckCircle2 className="w-5 h-5 text-green-500" />;
-      case "PENDING":
-        return <Clock className="w-5 h-5 text-orange-500" />;
-      case "FAILED":
-        return <XCircle className="w-5 h-5 text-red-500" />;
-      default:
-        return null;
-    }
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "COMPLETED":
-        return "bg-green-100 text-green-700 border-green-200";
-      case "PENDING":
-        return "bg-orange-100 text-orange-700 border-orange-200";
-      case "FAILED":
-        return "bg-red-100 text-red-700 border-red-200";
-      default:
-        return "bg-gray-100 text-gray-700 border-gray-200";
-    }
-  };
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-      <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
-        <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-          <CreditCard className="w-6 h-6 text-indigo-600" />
-          Transaction History
-        </h2>
-        <div className="text-sm text-gray-500">
-          Total: <span className="font-semibold text-gray-900">{total}</span>
+    <div className="bg-white rounded-2xl border border-[#E3E7E2] shadow-[0_1px_2px_rgba(15,41,30,0.03)] overflow-hidden">
+      <div className="px-6 py-5 border-b border-[#E3E7E2] flex justify-between items-center gap-4">
+        <div className="flex items-center gap-2.5">
+          <CreditCard className="w-5 h-5 text-[#0F291E]" strokeWidth={1.75} />
+          <h2 className="font-heading text-[18px] font-semibold text-[#0F291E]">
+            Transaction history
+          </h2>
+        </div>
+        <div className="text-[13px] text-[#66736B]">
+          Total:{" "}
+          <span className="font-semibold text-[#0F291E] tabular-nums">
+            {total}
+          </span>
         </div>
       </div>
 
       {transactions.length === 0 ? (
-        <div className="p-12 text-center text-gray-500 flex flex-col items-center">
-          <CreditCard className="w-12 h-12 text-gray-300 mb-4" />
-          <p className="text-lg font-medium text-gray-900">No transactions found</p>
-          <p className="text-sm mt-1">Your transaction history will appear here.</p>
+        <div className="p-6">
+          <EmptyState
+            icon={<CreditCard className="w-5 h-5" strokeWidth={1.75} />}
+            title="No transactions yet"
+            description="Payments, refunds, and wallet movements will appear here."
+            className="border-0 py-10"
+          />
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm whitespace-nowrap">
-            <thead className="bg-gray-50 text-gray-600">
+          <table className="w-full text-left text-[13.5px] whitespace-nowrap">
+            <thead className="bg-[#F8F7F4] border-b border-[#E3E7E2] text-[12px] font-medium text-[#66736B]">
               <tr>
-                <th className="px-6 py-4 font-semibold">Transaction ID</th>
-                <th className="px-6 py-4 font-semibold">Date</th>
-                <th className="px-6 py-4 font-semibold">Type</th>
-                <th className="px-6 py-4 font-semibold">Source</th>
-                {role === "admin" && <th className="px-6 py-4 font-semibold">User ID</th>}
-                <th className="px-6 py-4 font-semibold text-right">Amount</th>
-                <th className="px-6 py-4 font-semibold text-center">Status</th>
+                <th className="px-6 py-3.5">Transaction ID</th>
+                <th className="px-6 py-3.5">Date</th>
+                <th className="px-6 py-3.5">Type</th>
+                <th className="px-6 py-3.5">Source</th>
+                {role === "admin" && <th className="px-6 py-3.5">User ID</th>}
+                <th className="px-6 py-3.5 text-right">Amount</th>
+                <th className="px-6 py-3.5 text-center">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-[#E3E7E2]/70">
               {transactions.map((tx) => (
-                <tr key={tx.transactionId} className="hover:bg-gray-50/50 transition-colors">
-                  <td className="px-6 py-4 font-mono text-xs text-gray-500">
-                    {tx.transactionId.substring(0, 12)}...
+                <tr
+                  key={tx.transactionId}
+                  className="hover:bg-[#E8EFE9]/35 transition-colors"
+                >
+                  <td className="px-6 py-4 font-mono text-[12.5px] text-[#66736B]">
+                    {tx.transactionId.slice(0, 12)}…
                   </td>
-                  <td className="px-6 py-4 text-gray-600">
-                    {new Date(tx.createdAt).toLocaleDateString("en-US", {
-                      year: "numeric",
-                      month: "short",
-                      day: "numeric",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
+                  <td className="px-6 py-4 text-[#18221D]">
+                    {formatDateTime(tx.createdAt)}
                   </td>
                   <td className="px-6 py-4">
-                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${tx.type === "CREDIT" ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}>
-                      {tx.type === "CREDIT" ? <ArrowDownRight className="w-3.5 h-3.5" /> : <ArrowUpRight className="w-3.5 h-3.5" />}
-                      {tx.type}
+                    <span
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11.5px] font-medium border ${
+                        tx.type === "CREDIT"
+                          ? "bg-[#E8EFE9] text-[#1B4332] border-[#C9D8CC]"
+                          : "bg-[#FEF3F2] text-[#B42318] border-[#F8D0CB]"
+                      }`}
+                    >
+                      {tx.type === "CREDIT" ? (
+                        <ArrowDownRight className="w-3 h-3" strokeWidth={2} />
+                      ) : (
+                        <ArrowUpRight className="w-3 h-3" strokeWidth={2} />
+                      )}
+                      {formatLabel(tx.type)}
                     </span>
                   </td>
-                  <td className="px-6 py-4 text-gray-600 font-medium">
-                    {tx.source.replace("_", " ")}
+                  <td className="px-6 py-4 text-[#18221D] font-medium">
+                    {formatLabel(tx.source)}
                   </td>
                   {role === "admin" && (
-                    <td className="px-6 py-4 font-mono text-xs text-gray-500">
-                      {tx.userId.substring(0, 8)}...
+                    <td className="px-6 py-4 font-mono text-[12px] text-[#66736B]">
+                      {tx.userId.slice(0, 8)}…
                     </td>
                   )}
-                  <td className={`px-6 py-4 text-right font-bold ${tx.type === "CREDIT" ? "text-emerald-600" : "text-gray-900"}`}>
-                    {tx.type === "CREDIT" ? "+" : "-"}₹{tx.amount.toFixed(2)}
+                  <td
+                    className={`px-6 py-4 text-right font-heading font-semibold tabular-nums ${
+                      tx.type === "CREDIT" ? "text-[#1B4332]" : "text-[#18221D]"
+                    }`}
+                  >
+                    {formatCurrency(tx.amount, {
+                      decimals: 2,
+                      showSign: tx.type === "CREDIT" ? "CREDIT" : "DEBIT",
+                    })}
                   </td>
                   <td className="px-6 py-4 text-center">
-                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ${getStatusColor(tx.status)}`}>
-                      {getStatusIcon(tx.status)}
-                      {tx.status}
-                    </span>
+                    <StatusBadge status={tx.status} />
                   </td>
                 </tr>
               ))}
@@ -117,11 +117,11 @@ export default function TransactionsView({ transactions, total, totalPages, role
           </table>
         </div>
       )}
-      
+
       {totalPages > 1 && (
-        <div className="p-4 border-t border-gray-100 flex justify-center">
-          <p className="text-sm text-gray-500">
-            Showing page {currentPage} of {totalPages}. Pagination can be integrated here.
+        <div className="px-6 py-3.5 border-t border-[#E3E7E2] bg-[#F8F7F4]/50 flex justify-center">
+          <p className="text-[12.5px] text-[#66736B]">
+            Showing page {currentPage} of {totalPages}
           </p>
         </div>
       )}

@@ -283,49 +283,44 @@ const CategoriesPage = () => {
     iconColor?: string;
   }
 
-  const StatCard = ({ title, value, icon: Icon, iconColor }: StatCardProps) => (
-    <div
-      className={`p-6 rounded-2xl shadow-sm flex items-center justify-between border border-gray-100 bg-white`}
-    >
+  const StatCard = ({ title, value, icon: Icon }: StatCardProps) => (
+    <div className="p-5 rounded-2xl border border-[#E3E7E2] bg-white flex items-center justify-between">
       <div>
-        <p className="text-xs font-bold uppercase tracking-wider text-gray-400 mb-1">
+        <p className="text-[13px] font-medium text-[#66736B] mb-1">
           {title}
         </p>
-        <h3 className="text-3xl font-black text-gray-900">{value}</h3>
+        <h3 className="font-heading text-3xl font-semibold text-[#0F291E] tabular-nums">
+          {value}
+        </h3>
       </div>
-      <div
-        className={`w-14 h-14 rounded-2xl flex items-center justify-center bg-gray-50 ${iconColor}`}
-      >
-        <Icon size={28} />
+      <div className="w-11 h-11 rounded-xl bg-[#E8EFE9] text-[#0F291E] flex items-center justify-center">
+        <Icon size={20} />
       </div>
     </div>
   );
 
   return (
-    <div className="max-w-[1600px] mx-auto space-y-8 pb-10">
+    <div className="max-w-[1600px] mx-auto space-y-6 pb-8">
       {/* Header Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 lg:gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard
           title="Total Categories"
           value={totalCategories}
           icon={List}
-          iconColor="text-blue-500"
         />
         <StatCard
           title="Active Categories"
           value={activeCategories}
           icon={Activity}
-          iconColor="text-emerald-500"
         />
         <StatCard
           title="Inactive Categories"
           value={inactiveCategories}
           icon={XCircle}
-          iconColor="text-red-500"
         />
       </div>
 
-      <div className="h-[650px] bg-white rounded-[2rem] border border-gray-100 shadow-xl shadow-gray-200/50 overflow-hidden flex flex-col">
+      <div className="min-h-[560px]">
         <DataTable<Category>
           title="Categories"
           columns={columns}
@@ -344,9 +339,9 @@ const CategoriesPage = () => {
           actions={
             <button
               onClick={handleCreate}
-              className="flex items-center gap-2 px-4 py-2 bg-[#1B4332] text-white rounded-xl text-sm font-bold hover:bg-[#143326] transition-colors shadow-lg shadow-[#1B4332]/20 active:scale-95"
+              className="flex items-center gap-2 h-10 px-4 bg-[#0F291E] text-white rounded-[10px] text-[13.5px] font-medium hover:bg-[#1B4332] transition-colors whitespace-nowrap cursor-pointer"
             >
-              <Plus size={18} /> Add Category
+              <Plus size={16} /> Add category
             </button>
           }
         />

@@ -2,33 +2,32 @@
 
 import React, { useEffect, useState } from "react";
 import {
-  KeyRound,
-  AtSign,
-  Loader2,
-  X,
   Mail,
+  Lock,
   ArrowRight,
   CheckCircle2,
-  MessageSquare,
-  Lock,
+  X,
   ChevronLeft,
-  Eye,
-  EyeOff,
+  ShieldCheck,
+  AlertCircle,
 } from "lucide-react";
 import { login } from "../../actions/authentication/login-actions";
 import { useActionState } from "react";
-import { GoogleLogin, CredentialResponse } from "@react-oauth/google";
+import { CredentialResponse } from "@react-oauth/google";
 import { handleGoogleSignIn } from "@/app/actions/authentication/google-actions";
 import { redirect, useRouter } from "next/navigation";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { useUserStore } from "@/store/userStore";
-
 import {
   forgotPasswordAction,
   verifyResetOtpAction,
   resetPasswordAction,
 } from "@/app/actions/authentication/otp-actions";
 import toast from "react-hot-toast";
+import { AuthInput } from "@/app/components/auth/AuthInput";
+import { AuthButton } from "@/app/components/auth/AuthButton";
+import { GoogleAuthSlot } from "@/app/components/auth/GoogleAuthSlot";
+import { BrandLogo } from "@/app/components/shared/BrandLogo";
 
 // --- Types ---
 type State = {
@@ -62,9 +61,6 @@ const ForgotPasswordDialog = ({
   const [step, setStep] = useState<Step>("EMAIL");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  
-  const [showNewPassword, setShowNewPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   // Form Data State
   const [email, setEmail] = useState("");
@@ -72,19 +68,35 @@ const ForgotPasswordDialog = ({
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
-  // optional: countdown for OTP UX
+  // Countdown for OTP resend
   const [resendCooldown, setResendCooldown] = useState<number>(0);
-  React.useEffect(() => {
+
+  useEffect(() => {
     if (resendCooldown <= 0) return;
-    const t = setTimeout(() => setResendCooldown(resendCooldown - 1), 1000);
+    const t = setTimeout(() => setResendCooldown((prev) => prev - 1), 1000);
     return () => clearTimeout(t);
   }, [resendCooldown]);
 
-  if (!isOpen) return null;
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") handleClose();
+    };
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKey);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", handleKey);
+    };
+  });
 
-  // --- Handlers for each step ---
+  // --- Handlers ---
   const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!email.trim()) {
+      setError("Please enter your email address.");
+      return;
+    }
     setIsLoading(true);
     setError(null);
 
@@ -92,19 +104,24 @@ const ForgotPasswordDialog = ({
     setIsLoading(false);
 
     if (result?.error || result?.success === false) {
-      const errMsg = result?.error || "This email is not registered. Please check and try again.";
+      const errMsg =
+        result?.error ||
+        "This email is not registered. Please check and try again.";
       setError(errMsg);
       toast.error(errMsg);
       return;
     }
 
-    // success -> go to OTP step and start cooldown for resend
     setStep("OTP");
-    setResendCooldown(60); // 60s cooldown
+    setResendCooldown(60);
   };
 
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!otp.trim()) {
+      setError("Please enter the verification code.");
+      return;
+    }
     setIsLoading(true);
     setError(null);
 
@@ -112,12 +129,11 @@ const ForgotPasswordDialog = ({
     setIsLoading(false);
 
     if (result?.error) {
-      toast.error(result.error)
+      toast.error(result.error);
       setError(result.error);
       return;
     }
 
-    // OTP verified: go to new password screen
     setStep("NEW_PASSWORD");
   };
 
@@ -126,12 +142,11 @@ const ForgotPasswordDialog = ({
     setError(null);
 
     if (newPassword !== confirmPassword) {
-      setError("Passwords do not match");
+      setError("Passwords do not match.");
       return;
     }
 
     setIsLoading(true);
-
     const result = await resetPasswordAction(
       email,
       newPassword,
@@ -144,7 +159,6 @@ const ForgotPasswordDialog = ({
       return;
     }
 
-    // password changed
     setStep("SUCCESS");
   };
 
@@ -158,10 +172,10 @@ const ForgotPasswordDialog = ({
       setError(result.error);
       return;
     }
+    toast.success("Verification code resent");
     setResendCooldown(60);
   };
 
-  // Reset internal state when closing
   const handleClose = () => {
     setStep("EMAIL");
     setEmail("");
@@ -169,256 +183,244 @@ const ForgotPasswordDialog = ({
     setNewPassword("");
     setConfirmPassword("");
     setError(null);
+    setResendCooldown(0);
     onClose();
   };
 
-  const dialogInputClass =
-    "w-full pl-9 pr-4 py-3 bg-gray-50 border border-gray-200 text-gray-900 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#0f291e] focus:ring-offset-2 focus:ring-offset-white transition-all";
-  const dialogButtonClass =
-    "w-full py-3 px-4 bg-[#0f291e] text-white hover:bg-[#1B4332] font-bold rounded-lg flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-green-900/20 transition-all hover:-translate-y-0.5";
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
-      onClick={handleClose}
-    >
-      <div
-        className="relative w-full max-w-md bg-white border border-gray-100 rounded-2xl shadow-2xl p-8 space-y-6 animate-in zoom-in-95 duration-200"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Close Button */}
-        <button
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0F291E]/45 backdrop-blur-[3px]"
           onClick={handleClose}
-          className="absolute right-4 top-4 text-gray-400 hover:text-gray-600 transition-colors p-1 rounded-full hover:bg-gray-100"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Reset password"
         >
-          <X className="h-5 w-5" />
-        </button>
-
-        {/* Back Button (only for OTP and Password steps) */}
-        {step !== "EMAIL" && step !== "SUCCESS" && (
-          <button
-            onClick={() => setStep(step === "NEW_PASSWORD" ? "OTP" : "EMAIL")}
-            className="absolute left-6 top-6 text-gray-500 hover:text-[#DC2626] transition-colors flex items-center text-xs uppercase font-bold tracking-wider"
+          <motion.div
+            initial={{ opacity: 0, scale: 0.97, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.97, y: 8 }}
+            transition={{ duration: 0.22, ease: "easeOut" }}
+            className="relative w-full max-w-[440px] bg-[#F8F7F4] border border-[#E3E7E2] rounded-2xl shadow-[0_24px_60px_-20px_rgba(15,41,30,0.35)] p-7 sm:p-8"
+            onClick={(e) => e.stopPropagation()}
           >
-            <ChevronLeft className="h-4 w-4 mr-1" /> Back
-          </button>
-        )}
+            {/* Close Button */}
+            <button
+              type="button"
+              onClick={handleClose}
+              aria-label="Close dialog"
+              className="absolute right-4 top-4 p-2 rounded-lg text-[#66736B] hover:text-[#0F291E] hover:bg-[#E8EFE9]/70 transition-colors"
+            >
+              <X className="h-4 w-4" strokeWidth={1.75} />
+            </button>
 
-        {/* --- STEP 1: ENTER EMAIL --- */}
-        {step === "EMAIL" && (
-          <div className="space-y-6 pt-2">
-            <div className="text-center space-y-2">
-              <div className="w-12 h-12 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-4 text-[#DC2626]">
-                <KeyRound size={24} />
-              </div>
-              <h2 className="text-2xl font-bold text-[#0f291e]">
-                Reset Password
-              </h2>
-              <p className="text-sm text-gray-500">
-                Enter your email to receive a verification code.
-              </p>
+            {/* Back Button (OTP & New Password) */}
+            {step !== "EMAIL" && step !== "SUCCESS" && (
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setStep(step === "NEW_PASSWORD" ? "OTP" : "EMAIL");
+                }}
+                className="inline-flex items-center gap-1 text-[13px] font-medium text-[#66736B] hover:text-[#0F291E] transition-colors mb-4"
+              >
+                <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
+                Back
+              </button>
+            )}
+
+            {/* Shared Brand Mark */}
+            <div className="mb-5">
+              <BrandLogo variant="dark" size="sm" framed />
             </div>
-            <form onSubmit={handleSendOtp} className="space-y-4">
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-gray-700">
-                  Email Address
-                </label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  <input
+
+            {/* --- STEP 1: ENTER EMAIL --- */}
+            {step === "EMAIL" && (
+              <div className="space-y-6">
+                <div className="space-y-1.5">
+                  <h3 className="font-heading text-[24px] font-semibold tracking-[-0.02em] text-[#0F291E]">
+                    Reset your password
+                  </h3>
+                  <p className="text-[14px] text-[#66736B] leading-relaxed">
+                    Enter your registered email address and we&apos;ll send you a
+                    6-digit verification code.
+                  </p>
+                </div>
+
+                <form onSubmit={handleSendOtp} className="space-y-4">
+                  <AuthInput
+                    id="forgot-email"
+                    label="Email address"
                     type="email"
-                    // required
+                    autoComplete="email"
                     value={email}
                     onChange={(e) => {
                       setEmail(e.target.value);
                       if (error) setError(null);
                     }}
                     placeholder="you@example.com"
-                    className={`${dialogInputClass} ${error ? "border-red-400 focus:ring-red-400" : ""}`}
+                    icon={<Mail className="h-[18px] w-[18px]" strokeWidth={1.75} />}
+                    error={error}
+                    disabled={isLoading}
                   />
-                </div>
-              </div>
-              <button
-                type="submit"
-                disabled={isLoading || !email}
-                className={dialogButtonClass}
-              >
-                {isLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  "Send Code"
-                )}
-              </button>
-            </form>
-          </div>
-        )}
 
-        {/* --- STEP 2: ENTER OTP --- */}
-        {step === "OTP" && (
-          <div className="space-y-6 pt-2">
-            <div className="text-center space-y-2">
-              <h2 className="text-2xl font-bold text-[#0f291e]">Enter Code</h2>
-              <p className="text-sm text-gray-500">
-                We sent a code to{" "}
-                <span className="text-gray-900 font-medium">{email}</span>
-              </p>
-            </div>
-            <form onSubmit={handleVerifyOtp} className="space-y-4">
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-gray-700">
-                  Verification Code
-                </label>
-                <div className="relative">
-                  <MessageSquare className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  <input
+                  <AuthButton
+                    type="submit"
+                    isLoading={isLoading}
+                    loadingText="Sending code..."
+                    disabled={!email.trim()}
+                  >
+                    Send verification code
+                  </AuthButton>
+                </form>
+              </div>
+            )}
+
+            {/* --- STEP 2: ENTER OTP --- */}
+            {step === "OTP" && (
+              <div className="space-y-6">
+                <div className="space-y-1.5">
+                  <h3 className="font-heading text-[24px] font-semibold tracking-[-0.02em] text-[#0F291E]">
+                    Check your inbox
+                  </h3>
+                  <p className="text-[14px] text-[#66736B] leading-relaxed">
+                    Enter the verification code sent to{" "}
+                    <span className="font-medium text-[#18221D]">{email}</span>.
+                  </p>
+                </div>
+
+                <form onSubmit={handleVerifyOtp} className="space-y-4">
+                  <AuthInput
+                    id="forgot-otp"
+                    label="Verification code"
                     type="text"
-                    // required
+                    inputMode="numeric"
                     value={otp}
                     onChange={(e) => {
                       setOtp(e.target.value);
                       if (error) setError(null);
                     }}
-                    placeholder="123456"
-                    className={`${dialogInputClass} tracking-widest font-mono ${error ? "border-red-400 focus:ring-red-400" : ""}`}
+                    placeholder="Enter 6-digit code"
+                    icon={
+                      <ShieldCheck
+                        className="h-[18px] w-[18px]"
+                        strokeWidth={1.75}
+                      />
+                    }
+                    className="tracking-[0.2em] font-mono"
+                    error={error}
+                    disabled={isLoading}
                   />
-                </div>
-              </div>
-              <div className="flex gap-3">
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  className={`${dialogButtonClass} flex-1`}
-                >
-                  {isLoading ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    "Verify Code"
-                  )}
-                </button>
-              </div>
-              <div className="text-center">
-                <button
-                  type="button"
-                  onClick={handleResend}
-                  disabled={isLoading || resendCooldown > 0}
-                  className="text-sm text-gray-500 hover:text-[#DC2626] font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {resendCooldown > 0
-                    ? `Resend code in ${resendCooldown}s`
-                    : "Resend Code"}
-                </button>
-              </div>
-            </form>
-          </div>
-        )}
 
-        {/* --- STEP 3: NEW PASSWORD --- */}
-        {step === "NEW_PASSWORD" && (
-          <div className="space-y-6 pt-2">
-            <div className="text-center space-y-2">
-              <h2 className="text-2xl font-bold text-[#0f291e]">
-                New Password
-              </h2>
-              <p className="text-sm text-gray-500">
-                Create a strong password for your account.
-              </p>
-            </div>
-            <form onSubmit={handleResetPassword} className="space-y-4">
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-gray-700">
-                  New Password
-                </label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  <input
-                    type={showNewPassword ? "text" : "password"}
-                    // required
+                  <AuthButton
+                    type="submit"
+                    isLoading={isLoading}
+                    loadingText="Verifying..."
+                  >
+                    Verify code
+                  </AuthButton>
+
+                  <div className="text-center pt-1">
+                    <button
+                      type="button"
+                      onClick={handleResend}
+                      disabled={isLoading || resendCooldown > 0}
+                      className="text-[13px] font-medium text-[#0F291E] hover:text-[#2D6A4F] disabled:text-[#66736B] disabled:cursor-not-allowed transition-colors"
+                    >
+                      {resendCooldown > 0
+                        ? `Resend code in ${resendCooldown}s`
+                        : "Didn't receive it? Resend code"}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
+
+            {/* --- STEP 3: NEW PASSWORD --- */}
+            {step === "NEW_PASSWORD" && (
+              <div className="space-y-6">
+                <div className="space-y-1.5">
+                  <h3 className="font-heading text-[24px] font-semibold tracking-[-0.02em] text-[#0F291E]">
+                    Set a new password
+                  </h3>
+                  <p className="text-[14px] text-[#66736B] leading-relaxed">
+                    Choose a strong, unique password to protect your account.
+                  </p>
+                </div>
+
+                <form onSubmit={handleResetPassword} className="space-y-4">
+                  <AuthInput
+                    id="reset-new-password"
+                    label="New password"
+                    type="password"
+                    autoComplete="new-password"
                     value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className={`${dialogInputClass} pr-10`}
+                    onChange={(e) => {
+                      setNewPassword(e.target.value);
+                      if (error) setError(null);
+                    }}
+                    placeholder="Enter new password"
+                    icon={<Lock className="h-[18px] w-[18px]" strokeWidth={1.75} />}
+                    disabled={isLoading}
                   />
-                  {newPassword && (
-                    <button
-                      type="button"
-                      onClick={() => setShowNewPassword(!showNewPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                    >
-                      {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                    </button>
-                  )}
-                </div>
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-bold text-gray-700">
-                  Confirm Password
-                </label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  <input
-                    type={showConfirmPassword ? "text" : "password"}
-                    // required
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className={`${dialogInputClass} pr-10`}
-                  />
-                  {confirmPassword && (
-                    <button
-                      type="button"
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                    >
-                      {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                    </button>
-                  )}
-                </div>
-              </div>
-              {error && (
-                <p className="text-xs text-red-500 font-medium bg-red-50 p-2 rounded">
-                  {error}
-                </p>
-              )}
-              <button
-                type="submit"
-                disabled={isLoading}
-                className={dialogButtonClass}
-              >
-                {isLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <>
-                    Reset Password <ArrowRight className="h-4 w-4" />
-                  </>
-                )}
-              </button>
-            </form>
-          </div>
-        )}
 
-        {/* --- STEP 4: SUCCESS --- */}
-        {step === "SUCCESS" && (
-          <div className="flex flex-col items-center justify-center space-y-4 py-6 animate-in fade-in zoom-in duration-300">
-            <div className="h-20 w-20 rounded-full bg-green-50 flex items-center justify-center text-green-600 mb-2">
-              <CheckCircle2 className="h-10 w-10" />
-            </div>
-            <h2 className="text-2xl font-bold text-[#0f291e]">
-              Password Changed
-            </h2>
-            <p className="text-sm text-gray-500 text-center max-w-[260px]">
-              Your password has been updated successfully. You can now login
-              with your new credentials.
-            </p>
-            <button
-              onClick={handleClose}
-              className="mt-6 w-full py-3 px-4 bg-gray-100 text-gray-900 hover:bg-gray-200 font-bold rounded-lg transition-colors border border-gray-200"
-            >
-              Back to Login
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
+                  <AuthInput
+                    id="reset-confirm-password"
+                    label="Confirm new password"
+                    type="password"
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    onChange={(e) => {
+                      setConfirmPassword(e.target.value);
+                      if (error) setError(null);
+                    }}
+                    placeholder="Confirm new password"
+                    icon={<Lock className="h-[18px] w-[18px]" strokeWidth={1.75} />}
+                    error={error}
+                    disabled={isLoading}
+                  />
+
+                  <AuthButton
+                    type="submit"
+                    isLoading={isLoading}
+                    loadingText="Updating password..."
+                  >
+                    <span>Reset password</span>
+                    <ArrowRight className="h-4 w-4" strokeWidth={2} />
+                  </AuthButton>
+                </form>
+              </div>
+            )}
+
+            {/* --- STEP 4: SUCCESS --- */}
+            {step === "SUCCESS" && (
+              <div className="text-center space-y-5 py-3">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E8EFE9] border border-[#2D6A4F]/20 text-[#1B4332]">
+                  <CheckCircle2 className="h-7 w-7" strokeWidth={1.75} />
+                </div>
+                <div className="space-y-1.5">
+                  <h3 className="font-heading text-[24px] font-semibold tracking-[-0.02em] text-[#0F291E]">
+                    Password updated
+                  </h3>
+                  <p className="text-[14px] text-[#66736B] leading-relaxed max-w-[30ch] mx-auto">
+                    Your password has been reset. You can now sign in with your
+                    new credentials.
+                  </p>
+                </div>
+                <AuthButton type="button" onClick={handleClose}>
+                  Back to sign in
+                </AuthButton>
+              </div>
+            )}
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 };
 
@@ -427,18 +429,12 @@ export const LoginForm = () => {
   const router = useRouter();
   const [state, formAction, pending] = useActionState(login, initialState);
   const [isForgotOpen, setIsForgotOpen] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
   const [passwordValue, setPasswordValue] = useState("");
   const setUser = useUserStore((state) => state.setUser);
 
   useEffect(() => {
     setUser(null);
   }, [setUser]);
-
-  const focusRingClass = "focus:ring-[#0f291e]";
-  const buttonClass =
-    "bg-[#0f291e] text-white hover:bg-[#1B4332] shadow-lg shadow-green-900/20";
-  const linkClass = "text-gray-500 hover:text-[#DC2626]";
 
   async function onGoogleSuccess(credentialResponse: CredentialResponse) {
     const token = credentialResponse.credential;
@@ -447,10 +443,10 @@ export const LoginForm = () => {
 
     if (result?.success) {
       const redirectPath = result.user?.user_role || "client";
-      toast.success(result?.message)
+      toast.success(result?.message);
       redirect(redirectPath);
     } else {
-      toast.error("Google login error")
+      toast.error(result?.message || "Google sign-in failed");
       console.log("Google login error ", result?.message);
     }
   }
@@ -470,117 +466,91 @@ export const LoginForm = () => {
         if (role === "worker") router.replace("/worker");
         else if (role === "admin") router.replace("/admin");
         else router.replace("/client");
-      }, 500);
+      }, 450);
     }
   }, [state?.success, state?.userRole, router]);
 
   return (
     <>
-      <motion.div 
-        initial={{ opacity: 0, y: 15 }}
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, ease: "easeOut" }}
-        className="w-full"
+        transition={{ duration: 0.28, ease: "easeOut" }}
+        className="w-full space-y-6"
       >
-        <form action={formAction} className="space-y-5">
-          <div className="space-y-2">
-            <label htmlFor="email" className="text-sm font-bold text-gray-700">
-              Email Address
-            </label>
-            <div className="relative">
-              <AtSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <input
-                id="email"
-                name="email"
-                type="email"
-                // required
-                disabled={pending}
-                defaultValue={state.fields?.email ?? ""}
-                placeholder="you@example.com"
-                className={`w-full pl-9 pr-4 py-3 bg-gray-50 border border-gray-200 text-gray-900 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-white disabled:opacity-50 disabled:cursor-not-allowed transition-all ${focusRingClass}`}
-              />
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <label
-              htmlFor="password"
-              className="text-sm font-bold text-gray-700"
+        <form action={formAction} className="space-y-4">
+          {state?.error && (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 rounded-[11px] border border-[#B42318]/20 bg-[#FEF3F2] px-3.5 py-3 text-[13.5px] text-[#B42318]"
             >
-              Password
-            </label>
-            <div className="relative">
-              <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <input
-                id="password"
-                name="password"
-                type={showPassword ? "text" : "password"}
-                // required
-                value={passwordValue}
-                onChange={(e) => setPasswordValue(e.target.value)}
-                disabled={pending}
-                placeholder="••••••••"
-                className={`w-full pl-9 pr-10 py-3 bg-gray-50 border border-gray-200 text-gray-900 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-white disabled:opacity-50 disabled:cursor-not-allowed transition-all ${focusRingClass}`}
+              <AlertCircle
+                className="h-4 w-4 shrink-0 mt-0.5"
+                strokeWidth={2}
+                aria-hidden="true"
               />
-              {passwordValue && (
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none"
-                >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              )}
+              <span>{state.error}</span>
             </div>
-          </div>
+          )}
 
-          <div className="flex items-center justify-end">
-            <button
-              type="button"
-              onClick={() => setIsForgotOpen(true)}
-              className={`text-sm font-semibold ${linkClass} focus:outline-none hover:underline transition-colors`}
-            >
-              Forgot password?
-            </button>
-          </div>
-
-          <button
-            type="submit"
+          <AuthInput
+            id="email"
+            name="email"
+            type="email"
+            label="Email address"
+            autoComplete="email"
             disabled={pending}
-            className={`w-full py-3 px-4 font-bold rounded-lg transition-all transform hover:-translate-y-0.5 active:translate-y-0 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-white disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none ${buttonClass} ${focusRingClass}`}
-          >
-            {pending ? (
-              <span className="flex items-center justify-center gap-2">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Signing in...
-              </span>
-            ) : (
-              "Sign In"
-            )}
-          </button>
+            defaultValue={state.fields?.email ?? ""}
+            placeholder="you@example.com"
+            icon={<Mail className="h-[18px] w-[18px]" strokeWidth={1.75} />}
+          />
+
+          <AuthInput
+            id="password"
+            name="password"
+            type="password"
+            label="Password"
+            autoComplete="current-password"
+            value={passwordValue}
+            onChange={(e) => setPasswordValue(e.target.value)}
+            disabled={pending}
+            placeholder="Enter your password"
+            icon={<Lock className="h-[18px] w-[18px]" strokeWidth={1.75} />}
+            rightSlot={
+              <button
+                type="button"
+                onClick={() => setIsForgotOpen(true)}
+                className="text-[13px] font-medium text-[#2D6A4F] hover:text-[#0F291E] hover:underline underline-offset-4 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2D6A4F]/30 rounded"
+              >
+                Forgot password?
+              </button>
+            }
+          />
+
+          <div className="pt-2">
+            <AuthButton
+              type="submit"
+              isLoading={pending}
+              loadingText="Signing in..."
+            >
+              Sign in
+            </AuthButton>
+          </div>
         </form>
 
-        <div className="relative my-8">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-gray-200"></div>
-          </div>
-          <div className="relative flex justify-center text-sm">
-            <span className="px-2 bg-white text-gray-400 font-medium">
-              Or continue with
-            </span>
-          </div>
+        {/* Elegant Divider */}
+        <div className="relative flex items-center gap-4">
+          <div className="h-px flex-1 bg-[#E3E7E2]" />
+          <span className="text-[13px] text-[#66736B] font-normal">or</span>
+          <div className="h-px flex-1 bg-[#E3E7E2]" />
         </div>
 
-        <div className="flex justify-center w-full mt-6">
-          <GoogleLogin
-            onSuccess={onGoogleSuccess}
-            useOneTap
-            theme="outline"
-            shape="circle"
-            width="330"
-            locale="en"
-          />
-        </div>
+        {/* Official Google Authentication */}
+        <GoogleAuthSlot
+          onSuccess={onGoogleSuccess}
+          onError={() => toast.error("Google sign-in was cancelled")}
+          text="continue_with"
+        />
       </motion.div>
 
       <ForgotPasswordDialog

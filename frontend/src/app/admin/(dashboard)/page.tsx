@@ -38,48 +38,48 @@ const StatCard: React.FC<StatCardProps> = ({
   theme,
 }) => (
   <div
-    className={`p-6 rounded-3xl flex flex-col justify-between h-48 relative overflow-hidden transition-all duration-300 hover:shadow-lg ${
+    className={`p-6 rounded-2xl flex flex-col justify-between h-44 relative overflow-hidden transition-all duration-200 ${
       theme === "green"
-        ? "bg-[#1B4332] text-white shadow-lg shadow-[#1B4332]/20"
-        : "bg-white text-gray-800 shadow-sm border border-gray-100"
+        ? "bg-[#0F291E] text-white border border-[#1B4332]"
+        : "bg-white text-[#18221D] border border-[#E3E7E2]"
     }`}
   >
     <div className="flex justify-between items-start z-10">
       <div>
         <p
-          className={`font-medium mb-2 ${
-            theme === "green" ? "text-emerald-100" : "text-gray-500"
+          className={`text-[14px] font-medium mb-2 ${
+            theme === "green" ? "text-white/75" : "text-[#66736B]"
           }`}
         >
           {title}
         </p>
-        <h3 className="text-4xl font-bold">{value}</h3>
+        <h3 className="font-heading text-3xl sm:text-4xl font-semibold tracking-[-0.025em]">{value}</h3>
       </div>
       <button
         className={`p-2 rounded-full transition-colors ${
           theme === "green"
-            ? "bg-white/10 hover:bg-white/20 text-white"
-            : "bg-gray-50 hover:bg-gray-100 text-gray-400"
+            ? "bg-white/10 hover:bg-white/20 text-[#B89B72]"
+            : "bg-[#F8F7F4] hover:bg-[#E8EFE9] text-[#66736B]"
         }`}
       >
-        <ArrowUpRight size={20} />
+        <ArrowUpRight size={18} strokeWidth={1.75} />
       </button>
     </div>
 
     {change && (
       <div className="flex items-center gap-2 z-10">
         <span
-          className={`px-2 py-1 rounded-lg text-xs font-bold ${
+          className={`px-2 py-0.5 rounded-md text-[12px] font-medium ${
             theme === "green"
-              ? "bg-emerald-500/20 text-emerald-100"
-              : "bg-emerald-50 text-emerald-600"
+              ? "bg-white/12 text-[#E8EFE9]"
+              : "bg-[#E8EFE9] text-[#1B4332]"
           }`}
         >
           {change}
         </span>
         <span
-          className={`text-xs ${
-            theme === "green" ? "text-emerald-200" : "text-gray-400"
+          className={`text-[12px] ${
+            theme === "green" ? "text-white/65" : "text-[#66736B]"
           }`}
         >
           Increased from last month
@@ -87,12 +87,11 @@ const StatCard: React.FC<StatCardProps> = ({
       </div>
     )}
 
-    {/* Decorative background elements for green card */}
     {theme === "green" && (
-      <>
-        <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full -mr-10 -mt-10 blur-2xl" />
-        <div className="absolute bottom-0 left-0 w-24 h-24 bg-emerald-500/10 rounded-full -ml-10 -mb-5 blur-xl" />
-      </>
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 texture-architectural-dark opacity-45 pointer-events-none"
+      />
     )}
   </div>
 );

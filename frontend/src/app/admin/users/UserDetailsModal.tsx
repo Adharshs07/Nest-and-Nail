@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import NextImage from "next/image";
+import { WorkerAvatar } from "@/app/components/shared/WorkerAvatar";
 import {
     X,
     Mail,
@@ -193,15 +194,16 @@ const UserDetailsModal = ({ isOpen, onClose, user }: UserDetailsModalProps) => {
                         <div className="space-y-6 animate-in slide-in-from-bottom-2 duration-300">
                             {/* Main User Card */}
                             <div className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 flex flex-col md:flex-row gap-8 items-start">
-                                <div className="w-32 h-32 shrink-0 rounded-2xl bg-gradient-to-br from-gray-50 to-gray-100 border-4 border-white shadow-xl flex items-center justify-center overflow-hidden relative">
-                                    {user.profileImageUrl ? (
-                                        <NextImage src={user.profileImageUrl} alt={user.name} fill unoptimized className="w-full h-full object-cover" />
-                                    ) : (
-                                        <span className="text-4xl font-bold text-gray-300">{user.name?.charAt(0)}</span>
-                                    )}
+                                <div className="relative shrink-0">
+                                    <WorkerAvatar
+                                        profileImageUrl={user.profileImageUrl}
+                                        name={user.name}
+                                        size="2xl"
+                                        shape="rounded"
+                                    />
                                     {user.isVerified === VerificationStatus.VERIFIED && (
-                                        <div className="absolute bottom-2 right-2 bg-blue-500 text-white p-1 rounded-full shadow-md border-2 border-white">
-                                            <BadgeCheck size={16} fill="currentColor" className="text-white" />
+                                        <div className="absolute -bottom-1 -right-1 bg-[#2D6A4F] text-white p-1 rounded-full shadow-sm border-2 border-white">
+                                            <BadgeCheck size={14} className="text-white" />
                                         </div>
                                     )}
                                 </div>

@@ -1,20 +1,40 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { getWorkerServicesAction } from "@/app/actions/worker/service-actions";
-import { ServiceResponseDTO, SlotType, ServiceStatus } from "@/shared/types/serviceTypes";
 import Link from "next/link";
-import { motion, Variants } from "framer-motion";
-import { Calendar as CalendarIcon, Clock, CreditCard, Tag, MoreHorizontal, Filter, Loader2, Search } from "lucide-react";
+import {
+  Calendar,
+  Clock,
+  Search,
+  ChevronRight,
+  Briefcase,
+} from "lucide-react";
 import toast from "react-hot-toast";
+import { getWorkerServicesAction } from "@/app/actions/worker/service-actions";
+import {
+  ServiceResponseDTO,
+  SlotType,
+  ServiceStatus,
+} from "@/shared/types/serviceTypes";
 import Pagination from "@/app/components/ui/Pagination";
+import { ListingHeader } from "@/app/components/shared/ListingHeader";
+import { StatusBadge } from "@/app/components/shared/StatusBadge";
+import { EmptyState } from "@/app/components/shared/EmptyState";
+import { ServiceCardSkeleton } from "@/app/components/shared/Skeletons";
+import {
+  formatCurrency,
+  formatLabel,
+  formatShortDate,
+} from "@/lib/format";
 
-const PAGE_SIZE = 9;
+const PAGE_SIZE = 8;
 
-export default function ServicesPage() {
+type ServiceTab = "ALL" | ServiceStatus | "CANCELLED_GROUP";
+
+export default function WorkerServicesPage() {
   const [services, setServices] = useState<ServiceResponseDTO[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<"ALL" | ServiceStatus>("ALL");
+  const [activeTab, setActiveTab] = useState<ServiceTab>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -37,261 +57,249 @@ export default function ServicesPage() {
     fetchServices();
   }, []);
 
-  // Reset to page 1 whenever filter/search/tab changes
   useEffect(() => {
     setCurrentPage(1);
   }, [activeTab, searchQuery]);
 
-  const formatDate = (dateString: string) => {
-    return new Intl.DateTimeFormat("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    }).format(new Date(dateString));
-  };
-
   const formatSlotType = (slotType: string) => {
     switch (slotType) {
-      case SlotType.MORNING_HALF: return "Morning";
-      case SlotType.EVENING_HALF: return "Evening";
-      case SlotType.FULL_DAY: return "Full Day";
-      default: return slotType;
+      case SlotType.MORNING_HALF:
+        return "Morning Half";
+      case SlotType.EVENING_HALF:
+        return "Evening Half";
+      case SlotType.FULL_DAY:
+        return "Full Day";
+      default:
+        return formatLabel(slotType);
     }
   };
 
-  const getStatusColor = (status: ServiceStatus | string) => {
-    switch (status) {
-      case ServiceStatus.COMPLETED: return "bg-emerald-100 text-emerald-800 border-emerald-200";
-      case ServiceStatus.IN_PROGRESS: return "bg-blue-100 text-blue-800 border-blue-200";
-      case ServiceStatus.CONFIRMED: return "bg-violet-100 text-violet-800 border-violet-200";
-      case ServiceStatus.PENDING: return "bg-amber-100 text-amber-800 border-amber-200";
-      case ServiceStatus.CANCELLED:
-      case ServiceStatus.CANCELLED_BY_CLIENT:
-      case ServiceStatus.CANCELLED_BY_WORKER:
-        return "bg-rose-100 text-rose-800 border-rose-200";
-      default: return "bg-slate-100 text-slate-800 border-slate-200";
+  const matchesTab = (s: ServiceResponseDTO, tab: ServiceTab) => {
+    if (tab === "ALL") return true;
+    if (tab === "CANCELLED_GROUP") {
+      return [
+        ServiceStatus.CANCELLED,
+        ServiceStatus.CANCELLED_BY_CLIENT,
+        ServiceStatus.CANCELLED_BY_WORKER,
+      ].includes(s.status);
     }
+    return s.status === tab;
   };
 
-  // Filter by tab + search
   const filteredServices = services
-    .filter(s => activeTab === "ALL" || s.status === activeTab)
-    .filter(s => {
+    .filter((s) => matchesTab(s, activeTab))
+    .filter((s) => {
       if (!searchQuery.trim()) return true;
       const q = searchQuery.toLowerCase();
       return (
         s.category.toLowerCase().includes(q) ||
         s.status.toLowerCase().includes(q) ||
-        s.serviceId.toLowerCase().includes(q)
+        s.serviceId.toLowerCase().includes(q) ||
+        (s.title?.toLowerCase().includes(q) ?? false) ||
+        (s.client?.name?.toLowerCase().includes(q) ?? false)
       );
     });
 
   const totalPages = Math.ceil(filteredServices.length / PAGE_SIZE);
   const safePage = Math.min(currentPage, Math.max(1, totalPages));
-  const pagedServices = filteredServices.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  const pagedServices = filteredServices.slice(
+    (safePage - 1) * PAGE_SIZE,
+    safePage * PAGE_SIZE
+  );
 
-  const tabs = [
-    { id: "ALL", label: "All Services" },
-    { id: ServiceStatus.PENDING, label: "Pending" },
-    { id: ServiceStatus.CONFIRMED, label: "Confirmed" },
-    { id: ServiceStatus.IN_PROGRESS, label: "In Progress" },
-    { id: ServiceStatus.COMPLETED, label: "Completed" },
-    { id: ServiceStatus.CANCELLED, label: "Cancelled" },
+  const tabs: { id: ServiceTab; label: string; count: number }[] = [
+    { id: "ALL", label: "All", count: services.length },
+    {
+      id: ServiceStatus.PENDING,
+      label: "Pending",
+      count: services.filter((s) => s.status === ServiceStatus.PENDING).length,
+    },
+    {
+      id: ServiceStatus.CONFIRMED,
+      label: "Confirmed",
+      count: services.filter((s) => s.status === ServiceStatus.CONFIRMED).length,
+    },
+    {
+      id: ServiceStatus.IN_PROGRESS,
+      label: "In Progress",
+      count: services.filter((s) => s.status === ServiceStatus.IN_PROGRESS)
+        .length,
+    },
+    {
+      id: ServiceStatus.COMPLETED,
+      label: "Completed",
+      count: services.filter((s) => s.status === ServiceStatus.COMPLETED).length,
+    },
+    {
+      id: "CANCELLED_GROUP",
+      label: "Cancelled",
+      count: services.filter((s) => matchesTab(s, "CANCELLED_GROUP")).length,
+    },
   ];
 
-  const containerVariants: Variants = {
-    hidden: { opacity: 0 },
-    show: { opacity: 1, transition: { staggerChildren: 0.07 } },
-  };
-
-  const itemVariants: Variants = {
-    hidden: { opacity: 0, y: 10 },
-    show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 300, damping: 24 } },
-  };
-
   return (
-    <div className="w-full max-w-6xl mx-auto px-4 py-8">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
-        <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }}>
-          <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Service History</h1>
-          {!loading && (
-            <p className="text-sm text-slate-400 mt-1">
-              {filteredServices.length} service{filteredServices.length !== 1 ? "s" : ""}
-              {totalPages > 1 && ` · page ${safePage} of ${totalPages}`}
-            </p>
-          )}
-        </motion.div>
+    <div className="min-h-screen bg-[#F8F7F4] py-8 sm:py-10">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <ListingHeader
+          eyebrow="Worker Portal"
+          title="Assigned services"
+          subtitle="Manage incoming jobs, track active visits, and review your service history."
+          actions={
+            <div className="relative w-full sm:w-64">
+              <Search
+                className="w-4 h-4 text-[#66736B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                strokeWidth={1.75}
+              />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search category or ID..."
+                className="w-full h-10 pl-10 pr-3.5 rounded-[10px] border border-[#E3E7E2] bg-white text-[14px] text-[#18221D] placeholder:text-[#8E9A92] focus:outline-none focus:border-[#2D6A4F] focus:ring-[3px] focus:ring-[#2D6A4F]/12"
+              />
+            </div>
+          }
+        />
 
-        <motion.div
-          initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}
-          className="relative max-w-sm w-full"
-        >
-          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-            <Search className="h-5 w-5 text-slate-400" />
-          </div>
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="block w-full pl-10 pr-3 py-2.5 border border-slate-200 rounded-xl leading-5 bg-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all sm:text-sm shadow-sm"
-            placeholder="Search by category or status..."
-          />
-        </motion.div>
-      </div>
-
-      {/* Tabs */}
-      <motion.div
-        initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-        className="flex overflow-x-auto pb-2 mb-8 hide-scrollbar border-b border-slate-200"
-      >
-        <div className="flex gap-6 min-w-max px-1">
+        {/* Status Tabs */}
+        <div className="flex items-center gap-1 bg-white border border-[#E3E7E2] rounded-xl p-1.5 overflow-x-auto">
           {tabs.map((tab) => {
-            const count = tab.id === "ALL"
-              ? services.length
-              : services.filter(s => s.status === tab.id).length;
+            const isActive = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id as "ALL" | ServiceStatus)}
-                className={`pb-4 px-1 text-sm font-medium transition-colors relative flex items-center gap-1.5 ${
-                  activeTab === tab.id ? "text-emerald-600" : "text-slate-500 hover:text-slate-800"
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center gap-2 h-9 px-3.5 rounded-lg text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  isActive
+                    ? "bg-[#0F291E] text-white"
+                    : "text-[#66736B] hover:text-[#0F291E] hover:bg-[#E8EFE9]/60"
                 }`}
               >
-                {tab.label}
-                {count > 0 && (
-                  <span className={`text-xs px-1.5 py-0.5 rounded-full font-bold ${
-                    activeTab === tab.id
-                      ? "bg-emerald-100 text-emerald-700"
-                      : "bg-slate-100 text-slate-500"
-                  }`}>
-                    {count}
-                  </span>
-                )}
-                {activeTab === tab.id && (
-                  <motion.div
-                    layoutId="activeTabBadge"
-                    className="absolute bottom-0 left-0 right-0 h-0.5 bg-emerald-600 rounded-t-full"
-                  />
-                )}
+                <span>{tab.label}</span>
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[11px] tabular-nums ${
+                    isActive
+                      ? "bg-white/15 text-white"
+                      : "bg-[#F2F4F1] text-[#66736B]"
+                  }`}
+                >
+                  {tab.count}
+                </span>
               </button>
             );
           })}
         </div>
-      </motion.div>
 
-      {/* Content */}
-      {loading ? (
-        <div className="flex flex-col items-center justify-center py-32">
-          <Loader2 className="w-10 h-10 text-emerald-500 animate-spin mb-4" />
-          <p className="text-slate-500 font-medium">Loading services...</p>
-        </div>
-      ) : pagedServices.length > 0 ? (
-        <>
-          <motion.div
-            variants={containerVariants}
-            initial="hidden"
-            animate="show"
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
-          >
-            {pagedServices.map((service) => (
-              <motion.div
-                key={service.serviceId}
-                variants={itemVariants}
-                whileHover={{ y: -4, transition: { duration: 0.2 } }}
-                className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm hover:shadow-xl hover:shadow-slate-200/50 transition-all group relative overflow-hidden flex flex-col h-full"
-              >
-                <div className="absolute top-0 right-0 p-4 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <button className="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg transition-colors">
-                    <MoreHorizontal className="w-5 h-5" />
-                  </button>
-                </div>
-
-                <div className="flex items-center gap-3 mb-5">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-50 flex items-center justify-center border border-emerald-100">
-                    <Tag className="w-5 h-5 text-emerald-600" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-bold text-slate-800 leading-tight">{service.category}</h3>
-                    <p className="text-xs font-mono text-slate-400 mt-0.5">#{service.serviceId.substring(0, 8).toUpperCase()}</p>
-                  </div>
-                </div>
-
-                <div className="space-y-3 mb-6 flex-grow">
-                  <div className="flex items-center gap-3 text-slate-600">
-                    <CalendarIcon className="w-4 h-4 text-slate-400" />
-                    <span className="text-sm font-medium">{formatDate(service.scheduledDate)}</span>
-                  </div>
-
-                  <div className="flex items-start gap-3 text-slate-600">
-                    <Clock className="w-4 h-4 text-slate-400 mt-0.5" />
-                    <div className="flex flex-wrap gap-1 text-sm font-medium">
-                      {service.selectedSlots.length > 0 ? (
-                        service.selectedSlots.map((slot, i) => (
-                          <span key={i} className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs">
-                            {formatSlotType(slot.slotType)}
-                          </span>
-                        ))
-                      ) : (
-                        <span className="text-slate-500">TBD</span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3 text-slate-600">
-                    <CreditCard className="w-4 h-4 text-slate-400" />
-                    <span className="text-sm font-medium">{service.paymentStatus}</span>
-                  </div>
-                </div>
-
-                <div className="pt-5 border-t border-slate-100 flex items-center justify-between mt-auto">
-                  <span className={`px-3 py-1 rounded-full text-xs font-semibold border ${getStatusColor(service.status)}`}>
-                    {service.status.replace(/_/g, " ")}
-                  </span>
-                  <Link
-                    href={`/worker/services/${service.serviceId}`}
-                    className="text-sm font-semibold text-emerald-600 hover:text-emerald-700 transition-colors"
-                  >
-                    View Details
-                  </Link>
-                </div>
-              </motion.div>
-            ))}
-          </motion.div>
-
-          {/* Pagination */}
-          <Pagination
-            currentPage={safePage}
-            totalPages={totalPages}
-            onPageChange={(p) => {
-              setCurrentPage(p);
-              window.scrollTo({ top: 0, behavior: "smooth" });
-            }}
-          />
-        </>
-      ) : (
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="flex flex-col items-center justify-center py-20 bg-slate-50 rounded-3xl border border-dashed border-slate-300"
-        >
-          <div className="p-4 bg-white rounded-full shadow-sm border border-slate-100 mb-4">
-            <Filter className="w-8 h-8 text-slate-400" />
+        {/* Content */}
+        {loading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <ServiceCardSkeleton />
+            <ServiceCardSkeleton />
+            <ServiceCardSkeleton />
+            <ServiceCardSkeleton />
           </div>
-          <h3 className="text-lg font-semibold text-slate-700">No Services Found</h3>
-          <p className="text-slate-500 mt-1 max-w-sm text-center">
-            {searchQuery ? `No results for "${searchQuery}"` : "There are no services matching the current filter criteria."}
-          </p>
-          {(activeTab !== "ALL" || searchQuery) && (
-            <button
-              onClick={() => { setActiveTab("ALL"); setSearchQuery(""); }}
-              className="mt-6 text-sm font-medium text-emerald-600 hover:text-emerald-700 bg-emerald-50 px-4 py-2 rounded-lg transition-colors"
-            >
-              Clear Filters
-            </button>
-          )}
-        </motion.div>
-      )}
+        ) : pagedServices.length > 0 ? (
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {pagedServices.map((service) => {
+                const slotType = service.selectedSlots?.[0]?.slotType;
+                return (
+                  <Link
+                    key={service.serviceId}
+                    href={`/worker/services/${service.serviceId}`}
+                    className="group bg-white border border-[#E3E7E2] rounded-2xl p-5 hover:border-[#C5CEC7] hover:shadow-[0_12px_28px_-18px_rgba(15,41,30,0.16)] transition-all duration-200 flex flex-col gap-4"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <span className="text-[11.5px] font-mono text-[#66736B]">
+                          #{service.serviceId.slice(-6).toUpperCase()}
+                        </span>
+                        <h3 className="font-heading text-[17px] font-semibold text-[#0F291E] truncate mt-0.5">
+                          {service.title || formatLabel(service.category)}
+                        </h3>
+                        <p className="text-[13px] text-[#66736B]">
+                          {formatLabel(service.category)}
+                          {service.client?.name ? ` · ${service.client.name}` : ""}
+                        </p>
+                      </div>
+                      <StatusBadge status={service.status} />
+                    </div>
+
+                    <div className="bg-[#F8F7F4] border border-[#E3E7E2]/80 rounded-xl p-3.5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-[#18221D]">
+                      <span className="inline-flex items-center gap-1.5 font-medium">
+                        <Calendar
+                          className="w-3.5 h-3.5 text-[#2D6A4F]"
+                          strokeWidth={1.75}
+                        />
+                        {formatShortDate(service.scheduledDate)}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5 text-[#66736B]">
+                        <Clock className="w-3.5 h-3.5" strokeWidth={1.75} />
+                        {slotType
+                          ? formatSlotType(slotType)
+                          : `${service.selectedSlots?.length || 1} slot(s)`}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3 pt-1">
+                      <div className="flex items-center gap-2.5">
+                        {typeof service.totalAmount === "number" &&
+                          service.totalAmount > 0 && (
+                            <span className="font-heading text-[16px] font-semibold text-[#0F291E] tabular-nums">
+                              {formatCurrency(service.totalAmount)}
+                            </span>
+                          )}
+                        <StatusBadge
+                          status={service.paymentStatus}
+                          showIcon={false}
+                        />
+                      </div>
+
+                      <span className="inline-flex items-center gap-1 text-[13px] font-medium text-[#2D6A4F] group-hover:text-[#0F291E]">
+                        Open job
+                        <ChevronRight
+                          className="w-4 h-4 transition-transform group-hover:translate-x-0.5"
+                          strokeWidth={1.75}
+                        />
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+
+            <Pagination
+              currentPage={safePage}
+              totalPages={totalPages}
+              onPageChange={(p) => {
+                setCurrentPage(p);
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+            />
+          </>
+        ) : (
+          <EmptyState
+            icon={<Briefcase className="w-5 h-5" strokeWidth={1.75} />}
+            title="No services found"
+            description="No bookings match the selected status or search query."
+            action={
+              (activeTab !== "ALL" || searchQuery) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab("ALL");
+                    setSearchQuery("");
+                  }}
+                  className="h-10 px-5 rounded-[10px] bg-[#0F291E] text-white text-[13.5px] font-medium cursor-pointer"
+                >
+                  Clear filters
+                </button>
+              )
+            }
+          />
+        )}
+      </div>
     </div>
   );
 }

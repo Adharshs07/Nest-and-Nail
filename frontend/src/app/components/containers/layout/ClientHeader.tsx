@@ -4,12 +4,12 @@ import React, { useState, useRef, useEffect } from "react";
 import {
   Menu,
   X,
-  GalleryVerticalEnd,
   User,
   LogOut,
   ChevronDown,
   Hammer,
 } from "lucide-react";
+import { BrandLogo } from "@/app/components/shared/BrandLogo";
 import { logoutAction } from "@/app/actions/authentication/logout-actions";
 import { useUserStore } from "@/store/userStore";
 import Link from "next/link";
@@ -21,6 +21,7 @@ import { useRouter, usePathname } from "next/navigation";
 import SwitchRoleConfirmationModal from "./SwitchRoleConfirmationModal";
 import { Spinner } from "@/app/components/ui/spinner";
 import NotificationBell from "./NotificationBell";
+import { WorkerAvatar } from "@/app/components/shared/WorkerAvatar";
 
 const ClientHeader: React.FC = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -127,35 +128,30 @@ const ClientHeader: React.FC = () => {
 
   return (
     <>
-      <nav className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-gray-100 shadow-sm transition-all duration-300">
+      <nav className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-[#E3E7E2] transition-all duration-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="relative flex justify-between items-center h-20">
-            {/* LEFT: Logo */}
-            <Link href={homeHref}>
-              <div className="flex-shrink-0 flex items-center gap-2 group cursor-pointer mr-4">
-                <div className="bg-[#1B4332] text-white flex size-9 items-center justify-center rounded-xl shadow-md group-hover:bg-[#DC2626] transition-colors duration-300">
-                  <GalleryVerticalEnd size={20} />
-                </div>
-                <span className="text-2xl font-bold text-[#1B4332] tracking-tight group-hover:text-[#DC2626] transition-colors duration-300">
-                  NEST & NAIL
-                </span>
-              </div>
+            {/* LEFT: Shared BrandLogo */}
+            <Link
+              href={homeHref}
+              className="flex-shrink-0 inline-flex items-center mr-4 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2D6A4F]/30 hover:opacity-90 transition-opacity"
+              aria-label="Nest & Nail Home"
+            >
+              <BrandLogo variant="dark" size="md" framed />
             </Link>
 
             {/* CENTER: Navigation Links */}
             {!_hasHydrated ? (
-              <div className="hidden md:flex items-center justify-center absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-                {/* Optional: Skeleton for links or just empty to avoid flicker */}
-              </div>
+              <div className="hidden md:flex items-center justify-center absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" />
             ) : (
               <div className="hidden md:flex items-center gap-8 absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
                 {userMode === "worker" && (
                   <Link
                     href="/worker/ongoing"
-                    className={`text-sm font-medium transition-all ${
+                    className={`text-[14px] font-medium transition-colors py-1 border-b-2 ${
                       pathname?.startsWith("/worker/ongoing")
-                        ? "text-[#1B4332] border-b-2 border-[#1B4332] pb-1"
-                        : "text-gray-500 hover:text-[#1B4332]"
+                        ? "text-[#0F291E] border-[#B89B72]"
+                        : "text-[#66736B] border-transparent hover:text-[#0F291E]"
                     }`}
                   >
                     Ongoing
@@ -164,10 +160,10 @@ const ClientHeader: React.FC = () => {
                 {userMode === "worker" && (
                   <Link
                     href="/worker"
-                    className={`text-sm font-medium transition-all ${
+                    className={`text-[14px] font-medium transition-colors py-1 border-b-2 ${
                       pathname === "/worker"
-                        ? "text-[#1B4332] border-b-2 border-[#1B4332] pb-1"
-                        : "text-gray-500 hover:text-[#1B4332]"
+                        ? "text-[#0F291E] border-[#B89B72]"
+                        : "text-[#66736B] border-transparent hover:text-[#0F291E]"
                     }`}
                   >
                     Dashboard
@@ -176,10 +172,10 @@ const ClientHeader: React.FC = () => {
                 {userMode !== "worker" && (
                   <Link
                     href="/client/workers"
-                    className={`text-sm font-medium transition-all ${
+                    className={`text-[14px] font-medium transition-colors py-1 border-b-2 ${
                       pathname?.startsWith("/client/workers")
-                        ? "text-[#1B4332] border-b-2 border-[#1B4332] pb-1"
-                        : "text-gray-500 hover:text-[#1B4332]"
+                        ? "text-[#0F291E] border-[#B89B72]"
+                        : "text-[#66736B] border-transparent hover:text-[#0F291E]"
                     }`}
                   >
                     Workers
@@ -188,10 +184,10 @@ const ClientHeader: React.FC = () => {
                 {userMode === "worker" && (
                   <Link
                     href="/worker/services"
-                    className={`text-sm font-medium transition-all ${
+                    className={`text-[14px] font-medium transition-colors py-1 border-b-2 ${
                       pathname?.startsWith("/worker/services")
-                        ? "text-[#1B4332] border-b-2 border-[#1B4332] pb-1"
-                        : "text-gray-500 hover:text-[#1B4332]"
+                        ? "text-[#0F291E] border-[#B89B72]"
+                        : "text-[#66736B] border-transparent hover:text-[#0F291E]"
                     }`}
                   >
                     Services
@@ -200,10 +196,10 @@ const ClientHeader: React.FC = () => {
                 {userMode !== "worker" && (
                   <Link
                     href="/client/services"
-                    className={`text-sm font-medium transition-all ${
+                    className={`text-[14px] font-medium transition-colors py-1 border-b-2 ${
                       pathname?.startsWith("/client/services")
-                        ? "text-[#1B4332] border-b-2 border-[#1B4332] pb-1"
-                        : "text-gray-500 hover:text-[#1B4332]"
+                        ? "text-[#0F291E] border-[#B89B72]"
+                        : "text-[#66736B] border-transparent hover:text-[#0F291E]"
                     }`}
                   >
                     Services
@@ -212,10 +208,10 @@ const ClientHeader: React.FC = () => {
                 {userMode === "worker" && (
                   <Link
                     href="/worker/meetings"
-                    className={`text-sm font-medium transition-all ${
+                    className={`text-[14px] font-medium transition-colors py-1 border-b-2 ${
                       pathname?.startsWith("/worker/meetings")
-                        ? "text-[#1B4332] border-b-2 border-[#1B4332] pb-1"
-                        : "text-gray-500 hover:text-[#1B4332]"
+                        ? "text-[#0F291E] border-[#B89B72]"
+                        : "text-[#66736B] border-transparent hover:text-[#0F291E]"
                     }`}
                   >
                     Meetings
@@ -224,10 +220,10 @@ const ClientHeader: React.FC = () => {
                 {userMode !== "worker" && (
                   <Link
                     href="/client/meetings"
-                    className={`text-sm font-medium transition-all ${
+                    className={`text-[14px] font-medium transition-colors py-1 border-b-2 ${
                       pathname?.startsWith("/client/meetings")
-                        ? "text-[#1B4332] border-b-2 border-[#1B4332] pb-1"
-                        : "text-gray-500 hover:text-[#1B4332]"
+                        ? "text-[#0F291E] border-[#B89B72]"
+                        : "text-[#66736B] border-transparent hover:text-[#0F291E]"
                     }`}
                   >
                     Meetings
@@ -277,10 +273,10 @@ const ClientHeader: React.FC = () => {
                     }`}
                   >
                     <div
-                      className={`absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-full shadow-sm transition-all duration-300 ease-out ${
+                      className={`absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-full shadow-xs transition-all duration-250 ease-out ${
                         userMode === "client"
-                          ? "left-1 bg-[#1B4332]"
-                          : "left-[calc(50%)] bg-[#DC2626]"
+                          ? "left-1 bg-[#0F291E]"
+                          : "left-[calc(50%)] bg-[#2D6A4F]"
                       }`}
                     />
                     <div
@@ -310,21 +306,31 @@ const ClientHeader: React.FC = () => {
                     onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
                     className="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-full border border-gray-200 hover:border-[#1B4332] hover:bg-gray-50 transition-all group"
                   >
-                    <div className="w-8 h-8 rounded-full bg-[#1B4332] text-white flex items-center justify-center shadow-sm overflow-hidden">
-                      {currentUser?.profileImageUrl && !imageError ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={currentUser.profileImageUrl}
-                          alt={currentUser.name || "User"}
-                          className="w-full h-full object-cover"
-                          onError={() => setImageError(true)}
-                        />
-                      ) : (
-                        <span className="font-bold text-xs">
-                          {currentUser?.name?.charAt(0).toUpperCase()}
-                        </span>
-                      )}
-                    </div>
+                    {userMode === "worker" ? (
+                      <WorkerAvatar
+                        profileImageUrl={currentUser?.profileImageUrl}
+                        profilePictureUrl={currentUser?.profilePictureUrl}
+                        name={currentUser?.name || "Worker"}
+                        size="xs"
+                        shape="circle"
+                      />
+                    ) : (
+                      <div className="w-8 h-8 rounded-full bg-[#0F291E] text-white flex items-center justify-center overflow-hidden">
+                        {currentUser?.profileImageUrl && !imageError ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={currentUser.profileImageUrl}
+                            alt={currentUser.name || "User"}
+                            className="w-full h-full object-cover"
+                            onError={() => setImageError(true)}
+                          />
+                        ) : (
+                          <span className="font-semibold text-xs">
+                            {currentUser?.name?.charAt(0).toUpperCase()}
+                          </span>
+                        )}
+                      </div>
+                    )}
                     <span className="text-sm font-semibold text-gray-700 group-hover:text-[#1B4332] max-w-[100px] truncate">
                       {currentUser?.name}
                     </span>
@@ -366,7 +372,7 @@ const ClientHeader: React.FC = () => {
                       <div className="border-t border-gray-100 p-1.5">
                         <button
                           onClick={handleLogout}
-                          className="w-full flex items-center gap-2 px-3 py-2 text-sm font-medium text-[#DC2626] hover:bg-red-50 hover:text-red-700 rounded-lg transition-colors text-left group"
+                          className="w-full flex items-center gap-2 px-3 py-2 text-sm font-medium text-[#B42318] hover:bg-[#FEF3F2] rounded-lg transition-colors text-left group"
                         >
                           <LogOut
                             size={16}
@@ -496,21 +502,31 @@ const ClientHeader: React.FC = () => {
             <div className="px-6 py-5 space-y-4">
               {/* User Identity */}
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-[#1B4332] text-white flex items-center justify-center shadow-sm overflow-hidden">
-                  {currentUser?.profileImageUrl && !imageError ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={currentUser.profileImageUrl}
-                      alt={currentUser.name || "User"}
-                      className="w-full h-full object-cover"
-                      onError={() => setImageError(true)}
-                    />
-                  ) : (
-                    <span className="font-bold text-sm">
-                      {currentUser?.name?.charAt(0).toUpperCase()}
-                    </span>
-                  )}
-                </div>
+                {userMode === "worker" ? (
+                  <WorkerAvatar
+                    profileImageUrl={currentUser?.profileImageUrl}
+                    profilePictureUrl={currentUser?.profilePictureUrl}
+                    name={currentUser?.name || "Worker"}
+                    size="sm"
+                    shape="circle"
+                  />
+                ) : (
+                  <div className="w-10 h-10 rounded-full bg-[#0F291E] text-white flex items-center justify-center overflow-hidden">
+                    {currentUser?.profileImageUrl && !imageError ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={currentUser.profileImageUrl}
+                        alt={currentUser.name || "User"}
+                        className="w-full h-full object-cover"
+                        onError={() => setImageError(true)}
+                      />
+                    ) : (
+                      <span className="font-semibold text-sm">
+                        {currentUser?.name?.charAt(0).toUpperCase()}
+                      </span>
+                    )}
+                  </div>
+                )}
                 <div>
                   <p className="text-sm font-bold text-gray-800">{currentUser?.name}</p>
                   <p className="text-xs text-gray-500 capitalize">{currentUser?.role}</p>
@@ -557,10 +573,10 @@ const ClientHeader: React.FC = () => {
                     }`}
                   >
                     <div
-                      className={`absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-lg shadow-sm transition-all duration-300 ease-out ${
+                      className={`absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-lg shadow-xs transition-all duration-250 ease-out ${
                         userMode === "client"
-                          ? "left-1 bg-[#1B4332]"
-                          : "left-[calc(50%)] bg-[#DC2626]"
+                          ? "left-1 bg-[#0F291E]"
+                          : "left-[calc(50%)] bg-[#2D6A4F]"
                       }`}
                     />
                     <div
@@ -597,7 +613,7 @@ const ClientHeader: React.FC = () => {
                   setIsMobileMenuOpen(false);
                   handleLogout();
                 }}
-                className="w-full flex items-center gap-3 px-3 py-2 text-sm font-semibold text-[#DC2626] hover:bg-red-50 hover:text-red-700 rounded-lg text-left"
+                className="w-full flex items-center gap-3 px-3 py-2 text-sm font-semibold text-[#B42318] hover:bg-[#FEF3F2] rounded-lg text-left"
               >
                 <LogOut size={16} />
                 Log Out
